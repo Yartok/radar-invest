@@ -1,8 +1,8 @@
-name: Mise à jour du mercredi
+name: Mise à jour quotidienne
 
 on:
   schedule:
-    - cron: "0 6 * * 3"   # chaque mercredi, 06:00 UTC (07h ou 08h à Paris)
+    - cron: "23 4 * * *"   # chaque jour, 04:23 UTC (5h23 ou 6h23 à Paris), avant la copie dans l'appli à 7h39
   workflow_dispatch:       # bouton "Run workflow" pour lancer à la main
 
 permissions:
@@ -17,13 +17,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy openpyxl
-      - run: python scanner_marches_v6.py
-      - name: Publier le JSON
+      - run: python scanner_marches_v7.py
+      - name: Publier les JSON
         run: |
           mkdir -p data
-          mv classement_marches.json data/classement_marches.json
+          mv classement_marches.json appli.json data/
           git config user.name "radar-bot"
           git config user.email "radar-bot@users.noreply.github.com"
-          git add data/classement_marches.json
+          git add data/classement_marches.json data/appli.json
           git commit -m "Données du $(date +%F)" || echo "Rien à changer"
           git push

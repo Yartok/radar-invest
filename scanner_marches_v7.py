@@ -1,4 +1,4 @@
-# Scanner de marchés long terme - version 6 (50 actifs + export pour l'appli Radar Invest)
+# Scanner de marchés long terme - version 7 (environ 80 actifs + export pour l'appli Radar Invest)
 # Pour chaque marché, ETF ou action, calcule :
 #   - un score de rentabilité, un score de risque, un score rendement/risque,
 #   - un score de popularité (volume et taille) et un score d'actualités (information seulement),
@@ -26,28 +26,51 @@ GROUPES = {
         "URTH": "MSCI World (iShares, en USD)",
         "IWDA.AS": "MSCI World (iShares UCITS, en EUR)",
         "CW8.PA": "MSCI World (Amundi, éligible PEA)",
+        "VT": "Actions du monde entier (Vanguard)",
         "SPY": "Actions USA (S&P 500)",
+        "VTI": "Actions USA (marché total)",
         "QQQ": "Tech USA (Nasdaq 100)",
         "IWM": "Petites capitalisations USA",
+        "GLD": "Or",
+        "TLT": "Obligations USA long terme",
+    },
+    "Pays et régions": {
         "VGK": "Actions Europe",
+        "VEA": "Pays développés hors USA",
+        "EWQ": "Actions France",
+        "EWG": "Actions Allemagne",
+        "EWU": "Actions Royaume-Uni",
         "EWJ": "Actions Japon",
         "INDA": "Actions Inde",
         "MCHI": "Actions Chine",
+        "EWT": "Actions Taïwan",
+        "EWY": "Actions Corée du Sud",
+        "EWZ": "Actions Brésil",
         "EEM": "Marchés émergents",
-        "GLD": "Or",
-        "TLT": "Obligations USA long terme",
     },
     "Obligations et diversifiants": {
         "AGG": "Obligations USA (marché global)",
         "IEF": "Obligations d'État USA 7-10 ans",
         "LQD": "Obligations d'entreprises (bonne qualité)",
         "HYG": "Obligations d'entreprises à haut rendement",
-        "SLV": "Argent (métal)",
-        "DBC": "Matières premières diversifiées",
         "VNQ": "Immobilier coté USA",
         "IBIT": "Bitcoin (ETF iShares)",
     },
+    "Matières premières": {
+        "USO": "Pétrole WTI",
+        "BNO": "Pétrole Brent",
+        "UNG": "Gaz naturel",
+        "WEAT": "Blé",
+        "CORN": "Maïs",
+        "SOYB": "Soja",
+        "DBA": "Agriculture diversifiée",
+        "CPER": "Cuivre",
+        "SLV": "Argent (métal)",
+        "PPLT": "Platine",
+        "DBC": "Matières premières diversifiées",
+    },
     "Secteurs et dividendes": {
+        "XLK": "Technologie USA",
         "XLV": "Santé USA",
         "XLF": "Finance USA",
         "XLE": "Énergie USA",
@@ -58,25 +81,34 @@ GROUPES = {
     "ETF thématiques croissance": {
         "SMH": "Semi-conducteurs (IA)",
         "AIQ": "Intelligence artificielle et tech",
+        "BOTZ": "Robotique et intelligence artificielle",
+        "IGV": "Logiciels",
         "CIBR": "Cybersécurité",
         "GRID": "Infrastructures électriques",
         "URA": "Uranium et nucléaire",
+        "ICLN": "Énergies propres",
+        "COPX": "Mines de cuivre",
         "REMX": "Terres rares et métaux critiques",
         "XBI": "Biotechnologies",
         "ITA": "Défense et aéronautique USA",
     },
     "Actions individuelles": {
         "NVDA": "Nvidia (puces IA)",
+        "AMD": "AMD (puces IA)",
         "TSM": "TSMC (fabricant de puces)",
         "ASML": "ASML (machines pour puces)",
         "AVGO": "Broadcom (puces et réseaux IA)",
         "MSFT": "Microsoft (cloud et IA)",
-        "AAPL": "Apple",
         "GOOGL": "Alphabet (Google)",
         "AMZN": "Amazon (e-commerce et cloud)",
         "META": "Meta (Facebook, Instagram)",
+        "ORCL": "Oracle (cloud et data centers)",
+        "PLTR": "Palantir (logiciels d'IA)",
+        "AAPL": "Apple",
+        "TSLA": "Tesla (voitures électriques, robots)",
         "BRK-B": "Berkshire Hathaway (holding diversifiée)",
         "VRT": "Vertiv (énergie des data centers)",
+        "CEG": "Constellation Energy (nucléaire, électricité)",
         "CRWD": "CrowdStrike (cybersécurité)",
         "PANW": "Palo Alto Networks (cybersécurité)",
         "LLY": "Eli Lilly (traitements obésité)",
@@ -91,14 +123,18 @@ for groupe, actifs in GROUPES.items():
 
 # Rendement long terme "normal" supposé (% par an) : point de départ de l'estimation.
 RENDEMENT_REFERENCE = {"GLD": 4.0, "SLV": 4.0, "DBC": 4.0, "TLT": 4.0, "IEF": 4.0,
-                       "AGG": 4.0, "LQD": 4.5, "HYG": 5.0}
+                       "AGG": 4.0, "LQD": 4.5, "HYG": 5.0,
+                       "USO": 4.0, "BNO": 4.0, "UNG": 4.0, "WEAT": 4.0, "CORN": 4.0,
+                       "SOYB": 4.0, "DBA": 4.0, "CPER": 4.0, "PPLT": 4.0}
 RENDEMENT_REFERENCE_DEFAUT = 7.0
 
 # Points de risque ajoutés pour le manque de diversification
 # (une seule entreprise ou un seul thème = risque plus concentré).
 AJUSTEMENT_RISQUE = {
     "Marchés de base": 0,
+    "Pays et régions": 0,
     "Obligations et diversifiants": 0,
+    "Matières premières": 5,
     "Secteurs et dividendes": 0,
     "ETF thématiques croissance": 5,
     "Actions individuelles": 10,
@@ -204,6 +240,8 @@ def lire_taille(ticker):
 # ---------------------------------------------------------------------------
 def calculer_indicateurs(prix, volumes):
     lignes = []
+    # Rendements hebdomadaires sur 5 ans (hebdo : évite les décalages d'horaires entre bourses)
+    hebdo = prix.resample("W-FRI").last().pct_change(fill_method=None).iloc[-260:]
     for t in prix.columns:
         s = prix[t].dropna()
         if t not in UNIVERS or len(s) < 260:
@@ -248,6 +286,9 @@ def calculer_indicateurs(prix, volumes):
             "Rendement annuel moyen depuis le début %": cagr_debut,
             "Perf 12 mois %": (s.iloc[-1] / s.iloc[-252] - 1) * 100,
             "Perf 6 mois %": (s.iloc[-1] / s.iloc[-126] - 1) * 100,
+            "Perf 1 semaine %": (s.iloc[-1] / s.iloc[-6] - 1) * 100,
+            # Corrélation avec le marché mondial (URTH) : sert à estimer le risque d'un portefeuille
+            "Corrélation monde": hebdo[t].corr(hebdo["URTH"], min_periods=26) if "URTH" in hebdo else np.nan,
             "Perf annuelle 3 ans %": cagr_3ans,
             "Volatilité %": volatilite,
             "Pire baisse (10 ans) %": pire_baisse,
@@ -339,7 +380,7 @@ COLONNES_TETE = [
 METHODE = [
     "COMMENT LIRE CE FICHIER",
     "",
-    "SCORE TOTAL /100 : classement global des 50 actifs. Moyenne pondérée de :",
+    "SCORE TOTAL /100 : classement global de tous les actifs. Moyenne pondérée de :",
     "  30 % score rendement/risque, 30 % score rentabilité, 30 % sécurité (100 - score risque),",
     "  10 % popularité. Les poids se modifient dans le script (POIDS_TOTAL).",
     "  Les actualités NE comptent PAS dans le score total (colonnes d'information seulement).",
@@ -348,7 +389,7 @@ METHODE = [
     "  performance annualisée sur 3 ans (20 %), performance sur 12 mois (20 %).",
     "",
     "Score risque (100 = très risqué) : volatilité (50 %) et pire baisse sur 10 ans (50 %),",
-    "  plus 5 points pour un ETF thématique et 10 points pour une action seule (moins diversifié).",
+    "  plus 5 points pour un ETF thématique ou une matière première seule, 10 points pour une action seule.",
     "  Niveau : Faible < 30, Modéré < 50, Élevé < 70, Très élevé au-dessus.",
     "",
     "Score rendement/risque : rendement estimé et rendement historique rapportés à la volatilité.",
@@ -367,6 +408,11 @@ METHODE = [
     "  et du rendement historique (plafonné à 20 %). Fourchette = estimation -/+",
     "  (volatilité / racine de 10). La réalité peut sortir de la fourchette.",
     "  Bitcoin (IBIT) : historique très court et référence de 7 % arbitraire, estimation peu fiable.",
+    "",
+    "Perf 1 semaine % : variation sur 5 séances (sert aux « outsiders » de l'appli).",
+    "Corrélation monde : lien entre les variations hebdomadaires de l'actif et du MSCI World (URTH)",
+    "  sur 5 ans. 1 = bouge pareil, 0 = sans lien. Sert à estimer le risque d'un portefeuille.",
+    "Pétrole, gaz, blé... : ETF sur contrats à terme, qui perdent souvent du rendement en les renouvelant.",
     "",
     "Les scores sont des classements relatifs entre ces actifs, pas des probabilités de gain.",
     "Les actifs cotés en EUR (.AS, .PA) et en USD ne sont pas directement comparables (change).",
@@ -398,6 +444,25 @@ def exporter_json(df, chemin):
                   f, ensure_ascii=False)
 
 
+# Colonnes utiles à l'appli (format compact : noms une fois, puis une ligne de valeurs par actif)
+COLONNES_APPLI = [
+    "Ticker", "Actif", "Groupe", "Score rentabilité", "Score risque", "Niveau de risque",
+    "Score rendement/risque", "Score popularité", "Estimation prudente %/an", "Volatilité %",
+    "Pire baisse (10 ans) %", "Rendement annuel moyen depuis le début %", "Perf 12 mois %",
+    "Perf 1 semaine %", "Corrélation monde", "Articles positifs", "Articles négatifs",
+]
+
+
+def exporter_appli(df, chemin):
+    """Fichier compact copié chaque jour dans la base partagée de l'appli."""
+    d = df.reset_index()[COLONNES_APPLI].round(1)
+    d["Corrélation monde"] = df["Corrélation monde"].round(2).values
+    t = json.loads(d.to_json(orient="split", index=False))
+    with open(chemin, "w", encoding="utf-8") as f:
+        json.dump({"genere_le": datetime.date.today().isoformat(),
+                   "cols": t["columns"], "rows": t["data"]}, f, ensure_ascii=False, separators=(",", ":"))
+
+
 if __name__ == "__main__":
     print("Téléchargement des données (peut prendre une à deux minutes)...")
     prix, volumes = telecharger_donnees()
@@ -420,6 +485,7 @@ if __name__ == "__main__":
     print("\nFichier classement_marches.xlsx enregistré (onglets : Classement et Méthode).")
     exporter_json(resultat, "classement_marches.json")
     print("Fichier classement_marches.json enregistré (pour l'appli Radar Invest).")
+    exporter_appli(resultat, "appli.json")
     try:
         from google.colab import files  # télécharge automatiquement dans Colab
         files.download("classement_marches.xlsx")
