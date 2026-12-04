@@ -283,6 +283,7 @@ def calculer_indicateurs(prix, volumes):
             "Groupe": groupe,
             "Actif": nom,
             "Données depuis": s.index[0].date(),
+            "Dernier cours": s.iloc[-1],
             "Rendement annuel moyen depuis le début %": cagr_debut,
             "Perf 12 mois %": (s.iloc[-1] / s.iloc[-252] - 1) * 100,
             "Perf 6 mois %": (s.iloc[-1] / s.iloc[-126] - 1) * 100,
@@ -450,6 +451,7 @@ COLONNES_APPLI = [
     "Score rendement/risque", "Score popularité", "Estimation prudente %/an", "Volatilité %",
     "Pire baisse (10 ans) %", "Rendement annuel moyen depuis le début %", "Perf 12 mois %",
     "Perf 1 semaine %", "Corrélation monde", "Articles positifs", "Articles négatifs",
+    "Perf 6 mois %", "Perf annuelle 3 ans %", "Données depuis", "Dernier cours",
 ]
 
 
@@ -457,10 +459,38 @@ def exporter_appli(df, chemin):
     """Fichier compact copié chaque jour dans la base partagée de l'appli."""
     d = df.reset_index()[COLONNES_APPLI].round(1)
     d["Corrélation monde"] = df["Corrélation monde"].round(2).values
+    d["Dernier cours"] = df["Dernier cours"].round(2).values
+    d["Données depuis"] = d["Données depuis"].astype(str)
     t = json.loads(d.to_json(orient="split", index=False))
     with open(chemin, "w", encoding="utf-8") as f:
         json.dump({"genere_le": datetime.date.today().isoformat(),
                    "cols": t["columns"], "rows": t["data"]}, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def exporter_historique(prix, chemin):
+    """Historique compact pour les graphiques de l'appli (une ligne par actif).
+    Chaque valeur = écart logarithmique au dernier cours : x1000 (jours, semaines) ou x100 (mois)."""
+    lignes = []
+    for t in UNIVERS:
+        if t not in prix:
+            continue
+        s = prix[t].dropna()
+        if len(s) < 260:
+            continue
+        dernier = s.iloc[-1]
+        code = lambda x, k: [int(round(k * np.log(v / dernier))) for v in x]
+        jours = s.iloc[-63:]
+        semaines = s.resample("W-FRI").last().dropna().iloc[-52:]
+        mois = s.resample("ME").last().dropna().iloc[-240:]
+        ecarts = [int(x) for x in np.diff(jours.index.values).astype("timedelta64[D]").astype(int)]
+        lignes.append(json.dumps({
+            "t": t, "dernier": round(float(dernier), 4),
+            "j": {"debut": str(jours.index[0].date()), "ecarts": ecarts, "v": code(jours, 1000)},
+            "s": {"fin": str(semaines.index[-1].date()), "v": code(semaines, 1000)},
+            "m": {"fin": str(mois.index[-1].date())[:7], "v": code(mois, 100)},
+        }, separators=(",", ":")))
+    with open(chemin, "w", encoding="utf-8") as f:
+        f.write('{"genere_le":"%s","actifs":[\n%s\n]}\n' % (datetime.date.today().isoformat(), ",\n".join(lignes)))
 
 
 if __name__ == "__main__":
@@ -486,6 +516,7 @@ if __name__ == "__main__":
     exporter_json(resultat, "classement_marches.json")
     print("Fichier classement_marches.json enregistré (pour l'appli Radar Invest).")
     exporter_appli(resultat, "appli.json")
+    exporter_historique(prix, "historique.json")
     try:
         from google.colab import files  # télécharge automatiquement dans Colab
         files.download("classement_marches.xlsx")

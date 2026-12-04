@@ -21,9 +21,9 @@ jobs:
       - name: Publier les JSON
         run: |
           mkdir -p data
-          mv classement_marches.json appli.json data/
+          mv classement_marches.json appli.json historique.json data/
           git config user.name "radar-bot"
           git config user.email "radar-bot@users.noreply.github.com"
-          git add data/classement_marches.json data/appli.json
+          git add data/classement_marches.json data/appli.json data/historique.json
           git commit -m "Données du $(date +%F)" || echo "Rien à changer"
           git push
