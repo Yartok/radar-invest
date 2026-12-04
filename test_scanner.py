@@ -33,7 +33,8 @@ assert len(h["actifs"]) == 250 and sum(a0["j"]["v"]) == 0 and len(a0["j"]["ecart
 x = prix[a0["t"]].dropna()
 assert abs(a0["dernier"] * np.exp(a0["s"]["v"][0] / 100) / x.resample("W-FRI").last().dropna().iloc[-52] - 1) < 0.006
 assert sum(a0["m"]["v"]) == 0  # différences successives : la somme revient au dernier cours
-assert j["cols"][-2:] == ["Dernier cours", "Devise"] and isinstance(j["rows"][0][-3], str)
+assert j["cols"][-3:] == ["Dernier cours", "Devise", "Taux USD"] and isinstance(j["rows"][0][-4], str)
+assert j["rows"][0][-1] == 1.0  # devise USD : taux 1
 assert open(os.path.join(d, "appli.json")).read().count("\n") >= 250  # une ligne par actif
 assert sc.taux_usd(["USD"]) == {"USD": 1.0}
 print("historique", os.path.getsize(os.path.join(d, "historique.json")), "octets")

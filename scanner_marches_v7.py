@@ -561,6 +561,7 @@ def calculer_indicateurs(prix, volumes):
     df = pd.DataFrame(lignes).set_index("Ticker")
     # volume et taille en dollars, pour comparer des actions cotées en yens, euros, livres...
     fx = df["Devise"].map(taux_usd(df["Devise"].unique()))
+    df["Taux USD"] = fx  # valeur d'une unité en dollars : l'appli convertit les cours en € ou en $
     df["_volume_dollars"] *= fx
     df["_taille"] *= fx
     return df
@@ -707,7 +708,7 @@ COLONNES_APPLI = [
     "Score rendement/risque", "Score popularité", "Estimation prudente %/an", "Volatilité %",
     "Pire baisse (10 ans) %", "Rendement annuel moyen depuis le début %", "Perf 12 mois %",
     "Perf 1 semaine %", "Corrélation monde", "Articles positifs", "Articles négatifs",
-    "Perf 6 mois %", "Perf annuelle 3 ans %", "Données depuis", "Dernier cours", "Devise",
+    "Perf 6 mois %", "Perf annuelle 3 ans %", "Données depuis", "Dernier cours", "Devise", "Taux USD",
 ]
 
 
@@ -716,6 +717,7 @@ def exporter_appli(df, chemin, vol=()):
     d = df.reset_index()[COLONNES_APPLI].round(1)
     d["Corrélation monde"] = df["Corrélation monde"].round(2).values
     d["Dernier cours"] = df["Dernier cours"].round(2).values
+    d["Taux USD"] = [float(f"{x:.6g}") if pd.notna(x) else None for x in df["Taux USD"]]
     d["Données depuis"] = d["Données depuis"].astype(str)
     t = json.loads(d.to_json(orient="split", index=False))
     lignes = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in t["data"])
