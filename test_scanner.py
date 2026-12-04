@@ -12,10 +12,10 @@ prix = pd.DataFrame({t: 100*np.exp(np.cumsum(f*rng.uniform(0, 1.5) + rng.normal(
 prix.loc[:"2024-01-10", "IBIT"] = np.nan   # historique court
 vol = pd.DataFrame(rng.uniform(1e5, 1e7, prix.shape), index=dates, columns=tick)
 sc.lire_actualites = lambda t: {"total": 2, "positifs": 1, "negatifs": 1, "neutres": 0}
-sc.lire_taille = lambda t: 1e9
+sc.lire_taille = lambda t: (1e9, "USD")
 
 df = sc.calculer_scores(sc.calculer_indicateurs(prix, vol))
-assert len(df) == 78, len(df)
+assert len(df) == len(tick) == 250, len(df)
 assert abs(df.loc["URTH", "Corrélation monde"] - 1) < 1e-9
 assert df["Corrélation monde"].between(-1, 1).all()
 d = tempfile.mkdtemp()
@@ -23,16 +23,19 @@ sc.exporter_appli(df, os.path.join(d, "appli.json"))
 sc.exporter_json(df, os.path.join(d, "full.json"))
 sc.sauvegarder_excel(df, os.path.join(d, "x.xlsx"))
 j = json.load(open(os.path.join(d, "appli.json")))
-assert j["cols"] == sc.COLONNES_APPLI and len(j["rows"]) == 78
+assert j["cols"] == sc.COLONNES_APPLI and len(j["rows"]) == 250
 assert all(len(r) == len(j["cols"]) for r in j["rows"])
 sc.exporter_historique(prix, os.path.join(d, "historique.json"))
 h = json.load(open(os.path.join(d, "historique.json")))
 a0 = h["actifs"][0]
-assert len(h["actifs"]) == 78 and a0["j"]["v"][-1] == 0 and len(a0["j"]["ecarts"]) == len(a0["j"]["v"]) - 1
+assert len(h["actifs"]) == 250 and sum(a0["j"]["v"]) == 0 and len(a0["j"]["ecarts"]) == len(a0["j"]["v"]) - 1
 # le décodage redonne les cours : dernier * exp(v/1000)
 x = prix[a0["t"]].dropna()
-assert abs(a0["dernier"] * np.exp(a0["s"]["v"][0] / 1000) / x.resample("W-FRI").last().dropna().iloc[-52] - 1) < 0.001
-assert j["cols"][-1] == "Dernier cours" and isinstance(j["rows"][0][-2], str)
+assert abs(a0["dernier"] * np.exp(a0["s"]["v"][0] / 100) / x.resample("W-FRI").last().dropna().iloc[-52] - 1) < 0.006
+assert sum(a0["m"]["v"]) == 0  # différences successives : la somme revient au dernier cours
+assert j["cols"][-2:] == ["Dernier cours", "Devise"] and isinstance(j["rows"][0][-3], str)
+assert open(os.path.join(d, "appli.json")).read().count("\n") >= 250  # une ligne par actif
+assert sc.taux_usd(["USD"]) == {"USD": 1.0}
 print("historique", os.path.getsize(os.path.join(d, "historique.json")), "octets")
 # indices de volatilité : résumé correct, indice absent ou trop court ignoré
 idx = pd.bdate_range("2025-01-01", periods=300)

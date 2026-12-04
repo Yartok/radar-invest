@@ -1,4 +1,4 @@
-# Scanner de marchés long terme - version 7 (environ 80 actifs + export pour l'appli Radar Invest)
+# Scanner de marchés long terme - version 7 (environ 250 actifs + export pour l'appli Radar Invest)
 # Pour chaque marché, ETF ou action, calcule :
 #   - un score de rentabilité, un score de risque, un score rendement/risque,
 #   - un score de popularité (volume et taille) et un score d'actualités (information seulement),
@@ -40,19 +40,41 @@ GROUPES = {
         "EWQ": "Actions France",
         "EWG": "Actions Allemagne",
         "EWU": "Actions Royaume-Uni",
+        "EWL": "Actions Suisse",
+        "EWI": "Actions Italie",
+        "EWP": "Actions Espagne",
+        "EWC": "Actions Canada",
         "EWJ": "Actions Japon",
+        "EWA": "Actions Australie",
         "INDA": "Actions Inde",
         "MCHI": "Actions Chine",
+        "KWEB": "Internet chinois",
         "EWT": "Actions Taïwan",
         "EWY": "Actions Corée du Sud",
         "EWZ": "Actions Brésil",
+        "EWW": "Actions Mexique",
+        "EZA": "Actions Afrique du Sud",
+        "KSA": "Actions Arabie saoudite",
         "EEM": "Marchés émergents",
+    },
+    "Styles et facteurs": {
+        "VUG": "Actions USA de croissance",
+        "VTV": "Actions USA « value » (décotées)",
+        "RSP": "S&P 500 à poids égal",
+        "QUAL": "Actions USA de qualité",
+        "USMV": "Actions USA à faible volatilité",
+        "VIG": "Dividendes en croissance USA",
+        "VYM": "Hauts dividendes USA",
+        "ARKK": "Innovation de rupture (ARK)",
     },
     "Obligations et diversifiants": {
         "AGG": "Obligations USA (marché global)",
+        "SHY": "Obligations d'État USA 1-3 ans",
         "IEF": "Obligations d'État USA 7-10 ans",
+        "TIP": "Obligations indexées sur l'inflation",
         "LQD": "Obligations d'entreprises (bonne qualité)",
         "HYG": "Obligations d'entreprises à haut rendement",
+        "EMB": "Obligations des pays émergents",
         "VNQ": "Immobilier coté USA",
         "IBIT": "Bitcoin (ETF iShares)",
     },
@@ -60,13 +82,20 @@ GROUPES = {
         "USO": "Pétrole WTI",
         "BNO": "Pétrole Brent",
         "UNG": "Gaz naturel",
+        "SLV": "Argent (métal)",
+        "PPLT": "Platine",
+        "PALL": "Palladium",
+        "CPER": "Cuivre",
+        "ALI=F": "Aluminium (contrat à terme)",
+        "LIT": "Lithium et batteries",
         "WEAT": "Blé",
         "CORN": "Maïs",
         "SOYB": "Soja",
+        "KC=F": "Café (contrat à terme)",
+        "CC=F": "Cacao (contrat à terme)",
+        "SB=F": "Sucre (contrat à terme)",
+        "CT=F": "Coton (contrat à terme)",
         "DBA": "Agriculture diversifiée",
-        "CPER": "Cuivre",
-        "SLV": "Argent (métal)",
-        "PPLT": "Platine",
         "DBC": "Matières premières diversifiées",
     },
     "Secteurs et dividendes": {
@@ -74,6 +103,10 @@ GROUPES = {
         "XLV": "Santé USA",
         "XLF": "Finance USA",
         "XLE": "Énergie USA",
+        "XLI": "Industrie USA",
+        "XLY": "Consommation discrétionnaire USA",
+        "XLC": "Communication et médias USA",
+        "XLB": "Matériaux USA",
         "XLU": "Services publics USA (électricité, eau)",
         "XLP": "Consommation de base USA",
         "SCHD": "Dividendes de qualité USA",
@@ -87,32 +120,183 @@ GROUPES = {
         "GRID": "Infrastructures électriques",
         "URA": "Uranium et nucléaire",
         "ICLN": "Énergies propres",
+        "TAN": "Énergie solaire",
         "COPX": "Mines de cuivre",
+        "GDX": "Mines d'or",
         "REMX": "Terres rares et métaux critiques",
         "XBI": "Biotechnologies",
         "ITA": "Défense et aéronautique USA",
     },
-    "Actions individuelles": {
+    "Actions Amérique du Nord": {
         "NVDA": "Nvidia (puces IA)",
-        "AMD": "AMD (puces IA)",
-        "TSM": "TSMC (fabricant de puces)",
-        "ASML": "ASML (machines pour puces)",
-        "AVGO": "Broadcom (puces et réseaux IA)",
         "MSFT": "Microsoft (cloud et IA)",
+        "AAPL": "Apple",
         "GOOGL": "Alphabet (Google)",
         "AMZN": "Amazon (e-commerce et cloud)",
         "META": "Meta (Facebook, Instagram)",
-        "ORCL": "Oracle (cloud et data centers)",
-        "PLTR": "Palantir (logiciels d'IA)",
-        "AAPL": "Apple",
+        "AVGO": "Broadcom (puces et réseaux IA)",
         "TSLA": "Tesla (voitures électriques, robots)",
         "BRK-B": "Berkshire Hathaway (holding diversifiée)",
+        "JPM": "JPMorgan Chase (banque)",
+        "LLY": "Eli Lilly (traitements obésité)",
+        "V": "Visa (paiements)",
+        "MA": "Mastercard (paiements)",
+        "WMT": "Walmart (grande distribution)",
+        "ORCL": "Oracle (cloud et data centers)",
+        "XOM": "ExxonMobil (pétrole)",
+        "UNH": "UnitedHealth (assurance santé)",
+        "COST": "Costco (grande distribution)",
+        "NFLX": "Netflix (streaming)",
+        "JNJ": "Johnson & Johnson (santé)",
+        "PG": "Procter & Gamble (produits du quotidien)",
+        "HD": "Home Depot (bricolage)",
+        "BAC": "Bank of America (banque)",
+        "ABBV": "AbbVie (médicaments)",
+        "KO": "Coca-Cola",
+        "AMD": "AMD (puces IA)",
+        "PLTR": "Palantir (logiciels d'IA)",
+        "CRM": "Salesforce (logiciels)",
+        "CSCO": "Cisco (réseaux)",
+        "CVX": "Chevron (pétrole)",
+        "MRK": "Merck & Co (médicaments)",
+        "PEP": "PepsiCo",
+        "ADBE": "Adobe (logiciels)",
+        "MCD": "McDonald's",
+        "IBM": "IBM (informatique et IA)",
+        "GE": "GE Aerospace (moteurs d'avion)",
+        "TMO": "Thermo Fisher (équipements scientifiques)",
+        "ABT": "Abbott (santé)",
+        "INTU": "Intuit (logiciels financiers)",
+        "QCOM": "Qualcomm (puces mobiles)",
+        "TXN": "Texas Instruments (puces)",
+        "CAT": "Caterpillar (engins)",
+        "NOW": "ServiceNow (logiciels)",
+        "GS": "Goldman Sachs (banque d'affaires)",
+        "MS": "Morgan Stanley (banque d'affaires)",
+        "AXP": "American Express (paiements)",
+        "DIS": "Disney (divertissement)",
+        "AMGN": "Amgen (biotechnologies)",
+        "ISRG": "Intuitive Surgical (robots chirurgicaux)",
+        "UBER": "Uber (mobilité)",
+        "BKNG": "Booking (voyages en ligne)",
+        "RTX": "RTX (défense et aéronautique)",
+        "HON": "Honeywell (industrie)",
+        "LIN": "Linde (gaz industriels)",
+        "NEE": "NextEra Energy (électricité renouvelable)",
+        "PFE": "Pfizer (médicaments)",
+        "SPGI": "S&P Global (données financières)",
+        "LMT": "Lockheed Martin (défense)",
+        "MU": "Micron (mémoire pour l'IA)",
+        "ANET": "Arista Networks (réseaux de data centers)",
         "VRT": "Vertiv (énergie des data centers)",
         "CEG": "Constellation Energy (nucléaire, électricité)",
         "CRWD": "CrowdStrike (cybersécurité)",
         "PANW": "Palo Alto Networks (cybersécurité)",
-        "LLY": "Eli Lilly (traitements obésité)",
-        "NVO": "Novo Nordisk (traitements obésité)",
+        "SHOP": "Shopify (Canada, e-commerce)",
+        "RY": "Royal Bank of Canada (banque)",
+        "TD": "Toronto-Dominion (banque, Canada)",
+        "ENB": "Enbridge (pipelines, Canada)",
+        "CNQ": "Canadian Natural Resources (pétrole)",
+    },
+    "Actions Europe": {
+        "ASML": "ASML (Pays-Bas, machines pour puces)",
+        "NVO": "Novo Nordisk (Danemark, traitements obésité)",
+        "SAP.DE": "SAP (Allemagne, logiciels)",
+        "MC.PA": "LVMH (France, luxe)",
+        "RMS.PA": "Hermès (France, luxe)",
+        "OR.PA": "L'Oréal (France, cosmétiques)",
+        "TTE.PA": "TotalEnergies (France, énergie)",
+        "SAN.PA": "Sanofi (France, médicaments)",
+        "AIR.PA": "Airbus (France, aéronautique)",
+        "SU.PA": "Schneider Electric (France, électricité)",
+        "AI.PA": "Air Liquide (France, gaz industriels)",
+        "CS.PA": "AXA (France, assurance)",
+        "SAF.PA": "Safran (France, moteurs d'avion)",
+        "BNP.PA": "BNP Paribas (France, banque)",
+        "EL.PA": "EssilorLuxottica (France, optique)",
+        "SIE.DE": "Siemens (Allemagne, industrie)",
+        "ALV.DE": "Allianz (Allemagne, assurance)",
+        "DTE.DE": "Deutsche Telekom (Allemagne)",
+        "RHM.DE": "Rheinmetall (Allemagne, défense)",
+        "MBG.DE": "Mercedes-Benz (Allemagne)",
+        "NESN.SW": "Nestlé (Suisse, alimentation)",
+        "ROG.SW": "Roche (Suisse, médicaments)",
+        "NOVN.SW": "Novartis (Suisse, médicaments)",
+        "UBSG.SW": "UBS (Suisse, banque)",
+        "ABBN.SW": "ABB (Suisse, électrification)",
+        "AZN.L": "AstraZeneca (Royaume-Uni, médicaments)",
+        "SHEL.L": "Shell (Royaume-Uni, énergie)",
+        "HSBA.L": "HSBC (Royaume-Uni, banque)",
+        "ULVR.L": "Unilever (Royaume-Uni, produits du quotidien)",
+        "RR.L": "Rolls-Royce (Royaume-Uni, moteurs)",
+        "INGA.AS": "ING (Pays-Bas, banque)",
+        "ITX.MC": "Inditex (Espagne, Zara)",
+        "SAN.MC": "Santander (Espagne, banque)",
+        "IBE.MC": "Iberdrola (Espagne, électricité)",
+        "RACE.MI": "Ferrari (Italie)",
+        "ENEL.MI": "Enel (Italie, électricité)",
+        "UCG.MI": "UniCredit (Italie, banque)",
+        "ATCO-A.ST": "Atlas Copco (Suède, industrie)",
+        "SPOT": "Spotify (Suède, streaming musical)",
+    },
+    "Actions Asie": {
+        "TSM": "TSMC (Taïwan, fabricant de puces)",
+        "2317.TW": "Foxconn (Taïwan, assemblage électronique)",
+        "2454.TW": "MediaTek (Taïwan, puces)",
+        "005930.KS": "Samsung Electronics (Corée du Sud)",
+        "000660.KS": "SK Hynix (Corée du Sud, mémoire)",
+        "7203.T": "Toyota (Japon, automobile)",
+        "6758.T": "Sony (Japon, électronique et jeux)",
+        "8306.T": "Mitsubishi UFJ (Japon, banque)",
+        "6861.T": "Keyence (Japon, capteurs)",
+        "8035.T": "Tokyo Electron (Japon, machines pour puces)",
+        "6501.T": "Hitachi (Japon, industrie)",
+        "9983.T": "Fast Retailing (Japon, Uniqlo)",
+        "7974.T": "Nintendo (Japon, jeux vidéo)",
+        "9984.T": "SoftBank Group (Japon, investissements tech)",
+        "7011.T": "Mitsubishi Heavy Industries (Japon, industrie et défense)",
+        "0700.HK": "Tencent (Chine, internet et jeux)",
+        "9988.HK": "Alibaba (Chine, e-commerce et cloud)",
+        "1810.HK": "Xiaomi (Chine, smartphones)",
+        "3690.HK": "Meituan (Chine, livraison)",
+        "1211.HK": "BYD (Chine, voitures électriques)",
+        "300750.SZ": "CATL (Chine, batteries)",
+        "600519.SS": "Kweichow Moutai (Chine, spiritueux)",
+        "1398.HK": "ICBC (Chine, banque)",
+        "0941.HK": "China Mobile (Chine, télécoms)",
+        "PDD": "PDD Holdings (Chine, Temu)",
+        "RELIANCE.NS": "Reliance Industries (Inde, conglomérat)",
+        "HDFCBANK.NS": "HDFC Bank (Inde, banque)",
+        "TCS.NS": "Tata Consultancy Services (Inde, informatique)",
+        "INFY.NS": "Infosys (Inde, informatique)",
+        "ICICIBANK.NS": "ICICI Bank (Inde, banque)",
+        "BHARTIARTL.NS": "Bharti Airtel (Inde, télécoms)",
+        "D05.SI": "DBS (Singapour, banque)",
+    },
+    "Actions Océanie": {
+        "BHP.AX": "BHP (Australie, mines)",
+        "CBA.AX": "Commonwealth Bank (Australie, banque)",
+        "CSL.AX": "CSL (Australie, biotechnologies)",
+        "NAB.AX": "National Australia Bank",
+        "WES.AX": "Wesfarmers (Australie, distribution)",
+        "RIO.AX": "Rio Tinto (Australie, mines)",
+    },
+    "Actions Amérique latine": {
+        "MELI": "MercadoLibre (Argentine, e-commerce)",
+        "NU": "Nubank (Brésil, banque en ligne)",
+        "VALE": "Vale (Brésil, mines)",
+        "PBR": "Petrobras (Brésil, pétrole)",
+        "ITUB": "Itaú Unibanco (Brésil, banque)",
+        "WALMEX.MX": "Walmart de México (Mexique)",
+        "SQM": "SQM (Chili, lithium)",
+    },
+    "Actions Afrique et Moyen-Orient": {
+        "2222.SR": "Saudi Aramco (Arabie saoudite, pétrole)",
+        "1120.SR": "Al Rajhi Bank (Arabie saoudite)",
+        "NPN.JO": "Naspers (Afrique du Sud, investissements tech)",
+        "FSR.JO": "FirstRand (Afrique du Sud, banque)",
+        "CHKP": "Check Point (Israël, cybersécurité)",
+        "TEVA": "Teva (Israël, médicaments génériques)",
     },
 }
 
@@ -122,10 +306,10 @@ for groupe, actifs in GROUPES.items():
         UNIVERS[ticker] = (nom, groupe)
 
 # Rendement long terme "normal" supposé (% par an) : point de départ de l'estimation.
-RENDEMENT_REFERENCE = {"GLD": 4.0, "SLV": 4.0, "DBC": 4.0, "TLT": 4.0, "IEF": 4.0,
-                       "AGG": 4.0, "LQD": 4.5, "HYG": 5.0,
-                       "USO": 4.0, "BNO": 4.0, "UNG": 4.0, "WEAT": 4.0, "CORN": 4.0,
-                       "SOYB": 4.0, "DBA": 4.0, "CPER": 4.0, "PPLT": 4.0}
+RENDEMENT_REFERENCE = {"GLD": 4.0, "TLT": 4.0, "IEF": 4.0, "AGG": 4.0, "SHY": 3.5, "TIP": 4.0,
+                       "LQD": 4.5, "HYG": 5.0, "EMB": 5.5}
+# Matières premières (hors actions minières comme LIT) : même référence prudente de 4 %.
+RENDEMENT_REFERENCE.update({t: 4.0 for t in GROUPES["Matières premières"] if t != "LIT"})
 RENDEMENT_REFERENCE_DEFAUT = 7.0
 
 # Points de risque ajoutés pour le manque de diversification
@@ -133,12 +317,13 @@ RENDEMENT_REFERENCE_DEFAUT = 7.0
 AJUSTEMENT_RISQUE = {
     "Marchés de base": 0,
     "Pays et régions": 0,
+    "Styles et facteurs": 0,
     "Obligations et diversifiants": 0,
     "Matières premières": 5,
     "Secteurs et dividendes": 0,
     "ETF thématiques croissance": 5,
-    "Actions individuelles": 10,
 }
+AJUSTEMENT_RISQUE.update({g: 10 for g in GROUPES if g.startswith("Actions ")})
 
 # Indices de volatilité (« indices de la peur ») et les actifs qu'ils mesurent directement.
 # Un indice qui n'est plus publié par Yahoo est ignoré sans erreur.
@@ -247,13 +432,30 @@ def lire_actualites(ticker):
 
 
 def lire_taille(ticker):
-    """Capitalisation (actions) ou encours (ETF) en dollars, si disponible."""
+    """Capitalisation (actions) ou encours (ETF), et devise de cotation, si disponibles."""
     try:
         info = yf.Ticker(ticker).info or {}
         taille = info.get("marketCap") or info.get("totalAssets")
-        return float(taille) if taille else np.nan
+        return (float(taille) if taille else np.nan), info.get("currency") or "USD"
     except Exception:
-        return np.nan
+        return np.nan, "USD"
+
+
+def taux_usd(devises):
+    """Valeur en dollars d'une unité de chaque devise (GBp, ZAc, ILA et USX sont des centièmes)."""
+    base = {"GBp": "GBP", "ZAc": "ZAR", "ILA": "ILS", "USX": "USD"}
+    centiemes = {"GBp", "ZAc", "ILA", "USX"}
+    besoins = sorted({base.get(d, d) for d in devises if d} - {"USD"})
+    taux = {"USD": 1.0}
+    if besoins:
+        try:
+            fx = yf.download([f"{c}USD=X" for c in besoins], period="10d", auto_adjust=False, progress=False, threads=False)["Close"]
+            for c in besoins:
+                if f"{c}USD=X" in fx and fx[f"{c}USD=X"].notna().any():
+                    taux[c] = float(fx[f"{c}USD=X"].dropna().iloc[-1])
+        except Exception:
+            pass
+    return {d: taux.get(base.get(d, d), np.nan) / (100 if d in centiemes else 1) for d in devises if d}
 
 
 # ---------------------------------------------------------------------------
@@ -298,6 +500,7 @@ def calculer_indicateurs(prix, volumes):
         except Exception:
             v = np.nan
         actus = lire_actualites(t)
+        taille, devise = lire_taille(t)
 
         lignes.append({
             "Ticker": t,
@@ -326,9 +529,15 @@ def calculer_indicateurs(prix, volumes):
             "10 000 en 10 ans : haut": capital(haut),
             "_volume_dollars": v,
             "_nb_articles": actus["total"],
-            "_taille": lire_taille(t),
+            "_taille": taille,
+            "Devise": devise,
         })
-    return pd.DataFrame(lignes).set_index("Ticker")
+    df = pd.DataFrame(lignes).set_index("Ticker")
+    # volume et taille en dollars, pour comparer des actions cotées en yens, euros, livres...
+    fx = df["Devise"].map(taux_usd(df["Devise"].unique()))
+    df["_volume_dollars"] *= fx
+    df["_taille"] *= fx
+    return df
 
 
 # ---------------------------------------------------------------------------
@@ -472,7 +681,7 @@ COLONNES_APPLI = [
     "Score rendement/risque", "Score popularité", "Estimation prudente %/an", "Volatilité %",
     "Pire baisse (10 ans) %", "Rendement annuel moyen depuis le début %", "Perf 12 mois %",
     "Perf 1 semaine %", "Corrélation monde", "Articles positifs", "Articles négatifs",
-    "Perf 6 mois %", "Perf annuelle 3 ans %", "Données depuis", "Dernier cours",
+    "Perf 6 mois %", "Perf annuelle 3 ans %", "Données depuis", "Dernier cours", "Devise",
 ]
 
 
@@ -483,14 +692,17 @@ def exporter_appli(df, chemin, vol=()):
     d["Dernier cours"] = df["Dernier cours"].round(2).values
     d["Données depuis"] = d["Données depuis"].astype(str)
     t = json.loads(d.to_json(orient="split", index=False))
+    lignes = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in t["data"])
     with open(chemin, "w", encoding="utf-8") as f:
-        json.dump({"genere_le": datetime.date.today().isoformat(),
-                   "cols": t["columns"], "rows": t["data"], "vol": list(vol)}, f, ensure_ascii=False, separators=(",", ":"))
+        f.write('{"genere_le":"%s","cols":%s,"vol":%s,"rows":[\n%s\n]}\n' % (
+            datetime.date.today().isoformat(), json.dumps(t["columns"], ensure_ascii=False),
+            json.dumps(list(vol), ensure_ascii=False, separators=(",", ":")), lignes))
 
 
 def exporter_historique(prix, chemin):
     """Historique compact pour les graphiques de l'appli (une ligne par actif).
-    Chaque valeur = écart logarithmique au dernier cours : x1000 (jours, semaines) ou x100 (mois)."""
+    Valeurs = écart logarithmique au dernier cours (x1000 jours, x100 semaines et mois), arrondi,
+    puis stocké en différences successives : la première valeur est le niveau, les suivantes les variations."""
     lignes = []
     for t in UNIVERS:
         if t not in prix:
@@ -499,7 +711,9 @@ def exporter_historique(prix, chemin):
         if len(s) < 260:
             continue
         dernier = s.iloc[-1]
-        code = lambda x, k: [int(round(k * np.log(v / dernier))) for v in x]
+        def code(x, k):
+            niv = [int(round(k * np.log(v / dernier))) for v in x]
+            return niv[:1] + [b - a for a, b in zip(niv, niv[1:])]
         jours = s.iloc[-22:]
         semaines = s.resample("W-FRI").last().dropna().iloc[-52:]
         mois = s.resample("ME").last().dropna().iloc[-120:]
@@ -507,7 +721,7 @@ def exporter_historique(prix, chemin):
         lignes.append(json.dumps({
             "t": t, "dernier": round(float(dernier), 4),
             "j": {"debut": str(jours.index[0].date()), "ecarts": ecarts, "v": code(jours, 1000)},
-            "s": {"fin": str(semaines.index[-1].date()), "v": code(semaines, 1000)},
+            "s": {"fin": str(semaines.index[-1].date()), "v": code(semaines, 100)},
             "m": {"fin": str(mois.index[-1].date())[:7], "v": code(mois, 100)},
         }, separators=(",", ":")))
     with open(chemin, "w", encoding="utf-8") as f:
