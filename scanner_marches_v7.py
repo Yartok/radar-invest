@@ -535,7 +535,11 @@ def resumer_volatilite(series):
 def lire_volatilite():
     try:
         brut = yf.download(list(INDICES_VOLATILITE), period="2y", auto_adjust=False, progress=False, threads=False)
-        return resumer_volatilite({c: brut["Close"][c] for c in brut["Close"].columns})
+        recent = pd.Timestamp.now() - pd.Timedelta(days=10)
+        # un indice arrêté garde de vieilles valeurs : on ne garde que ceux mis à jour récemment
+        return resumer_volatilite({c: brut["Close"][c] for c in brut["Close"].columns
+                                   if brut["Close"][c].last_valid_index() is not None
+                                   and brut["Close"][c].last_valid_index() >= recent})
     except Exception:
         return []
 
