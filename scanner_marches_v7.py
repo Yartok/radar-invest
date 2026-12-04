@@ -23,20 +23,21 @@ import yfinance as yf
 # ---------------------------------------------------------------------------
 GROUPES = {
     "Marchés de base": {
-        "URTH": "MSCI World (iShares, en USD)",
         "IWDA.AS": "MSCI World (iShares UCITS, en EUR)",
         "CW8.PA": "MSCI World (Amundi, éligible PEA)",
-        "VT": "Actions du monde entier (Vanguard)",
         "SPY": "Actions USA (S&P 500)",
-        "VTI": "Actions USA (marché total)",
         "QQQ": "Tech USA (Nasdaq 100)",
+        "PSP5.PA": "S&P 500 (Amundi, éligible PEA, en EUR)",
+        "PUST.PA": "Nasdaq 100 (Amundi, éligible PEA, en EUR)",
         "IWM": "Petites capitalisations USA",
         "GLD": "Or",
         "TLT": "Obligations USA long terme",
     },
     "Pays et régions": {
         "VGK": "Actions Europe",
-        "VEA": "Pays développés hors USA",
+        "MEUD.PA": "Europe Stoxx 600 (Amundi, éligible PEA, en EUR)",
+        "C50.PA": "Zone euro Euro Stoxx 50 (Amundi, éligible PEA)",
+        "CAC.PA": "France CAC 40 (Amundi, éligible PEA)",
         "EWQ": "Actions France",
         "EWG": "Actions Allemagne",
         "EWU": "Actions Royaume-Uni",
@@ -48,7 +49,6 @@ GROUPES = {
         "EWA": "Actions Australie",
         "INDA": "Actions Inde",
         "MCHI": "Actions Chine",
-        "KWEB": "Internet chinois",
         "EWT": "Actions Taïwan",
         "EWY": "Actions Corée du Sud",
         "EWZ": "Actions Brésil",
@@ -56,16 +56,12 @@ GROUPES = {
         "EZA": "Actions Afrique du Sud",
         "KSA": "Actions Arabie saoudite",
         "EEM": "Marchés émergents",
+        "PAEEM.PA": "Émergents (Amundi, éligible PEA, en EUR)",
     },
     "Styles et facteurs": {
-        "VUG": "Actions USA de croissance",
         "VTV": "Actions USA « value » (décotées)",
         "RSP": "S&P 500 à poids égal",
-        "QUAL": "Actions USA de qualité",
         "USMV": "Actions USA à faible volatilité",
-        "VIG": "Dividendes en croissance USA",
-        "VYM": "Hauts dividendes USA",
-        "ARKK": "Innovation de rupture (ARK)",
     },
     "Obligations et diversifiants": {
         "AGG": "Obligations USA (marché global)",
@@ -80,21 +76,15 @@ GROUPES = {
     },
     "Matières premières": {
         "USO": "Pétrole WTI",
-        "BNO": "Pétrole Brent",
         "UNG": "Gaz naturel",
         "SLV": "Argent (métal)",
         "PPLT": "Platine",
         "PALL": "Palladium",
         "CPER": "Cuivre",
-        "ALI=F": "Aluminium (contrat à terme)",
         "LIT": "Lithium et batteries",
         "WEAT": "Blé",
         "CORN": "Maïs",
         "SOYB": "Soja",
-        "KC=F": "Café (contrat à terme)",
-        "CC=F": "Cacao (contrat à terme)",
-        "SB=F": "Sucre (contrat à terme)",
-        "CT=F": "Coton (contrat à terme)",
         "DBA": "Agriculture diversifiée",
         "DBC": "Matières premières diversifiées",
     },
@@ -114,13 +104,11 @@ GROUPES = {
     "ETF thématiques croissance": {
         "SMH": "Semi-conducteurs (IA)",
         "AIQ": "Intelligence artificielle et tech",
-        "BOTZ": "Robotique et intelligence artificielle",
         "IGV": "Logiciels",
         "CIBR": "Cybersécurité",
         "GRID": "Infrastructures électriques",
         "URA": "Uranium et nucléaire",
         "ICLN": "Énergies propres",
-        "TAN": "Énergie solaire",
         "COPX": "Mines de cuivre",
         "GDX": "Mines d'or",
         "REMX": "Terres rares et métaux critiques",
@@ -199,8 +187,8 @@ GROUPES = {
         "CNQ": "Canadian Natural Resources (pétrole)",
     },
     "Actions Europe": {
-        "ASML": "ASML (Pays-Bas, machines pour puces)",
-        "NVO": "Novo Nordisk (Danemark, traitements obésité)",
+        "ASML.AS": "ASML (Pays-Bas, machines pour puces)",
+        "NOVO-B.CO": "Novo Nordisk (Danemark, traitements obésité)",
         "SAP.DE": "SAP (Allemagne, logiciels)",
         "MC.PA": "LVMH (France, luxe)",
         "RMS.PA": "Hermès (France, luxe)",
@@ -214,6 +202,18 @@ GROUPES = {
         "SAF.PA": "Safran (France, moteurs d'avion)",
         "BNP.PA": "BNP Paribas (France, banque)",
         "EL.PA": "EssilorLuxottica (France, optique)",
+        "DG.PA": "Vinci (France, construction et autoroutes)",
+        "BN.PA": "Danone (France, alimentation)",
+        "RI.PA": "Pernod Ricard (France, spiritueux)",
+        "ORA.PA": "Orange (France, télécoms)",
+        "ENGI.PA": "Engie (France, énergie)",
+        "HO.PA": "Thales (France, défense et électronique)",
+        "SGO.PA": "Saint-Gobain (France, matériaux)",
+        "DSY.PA": "Dassault Systèmes (France, logiciels)",
+        "LR.PA": "Legrand (France, matériel électrique)",
+        "CAP.PA": "Capgemini (France, informatique)",
+        "ML.PA": "Michelin (France, pneus)",
+        "GLE.PA": "Société Générale (France, banque)",
         "SIE.DE": "Siemens (Allemagne, industrie)",
         "ALV.DE": "Allianz (Allemagne, assurance)",
         "DTE.DE": "Deutsche Telekom (Allemagne)",
@@ -321,7 +321,7 @@ CATEGORIES = {
 CATEGORIE_ACTIF = {
     "GLD": "Or, matières premières et Bitcoin", "IBIT": "Or, matières premières et Bitcoin",
     "TLT": "Obligations", "VNQ": "ETF secteurs et thèmes", "LIT": "ETF secteurs et thèmes",
-    "ARKK": "ETF secteurs et thèmes", "SCHD": "ETF monde et grands indices",
+    "SCHD": "ETF monde et grands indices",
 }
 NATURE = {}  # ticker -> groupe d'origine (risque)
 UNIVERS = {}
@@ -353,8 +353,8 @@ AJUSTEMENT_RISQUE.update({g: 10 for g in GROUPES if g.startswith("Actions ")})
 # Indices de volatilité (« indices de la peur ») et les actifs qu'ils mesurent directement.
 # Un indice qui n'est plus publié par Yahoo est ignoré sans erreur.
 INDICES_VOLATILITE = {
-    "^VIX": ("VIX", ["SPY", "VTI", "URTH", "IWDA.AS", "CW8.PA", "VT"]),
-    "^VXN": ("VXN", ["QQQ"]),
+    "^VIX": ("VIX", ["SPY", "PSP5.PA", "IWDA.AS", "CW8.PA"]),
+    "^VXN": ("VXN", ["QQQ", "PUST.PA"]),
     "^RVX": ("RVX", ["IWM"]),
     "^V2TX": ("VSTOXX", ["VGK", "EWG", "EWQ"]),
     "^VXEEM": ("VXEEM", ["EEM"]),
@@ -363,7 +363,7 @@ INDICES_VOLATILITE = {
     "^INDIAVIX": ("India VIX", ["INDA"]),
     "^GVZ": ("GVZ", ["GLD"]),
     "^VXSLV": ("VXSLV", ["SLV"]),
-    "^OVX": ("OVX", ["USO", "BNO"]),
+    "^OVX": ("OVX", ["USO"]),
     "^MOVE": ("MOVE", ["TLT", "IEF", "AGG", "LQD"]),
     "^VXTLT": ("VXTLT", ["TLT"]),
     "^VXAPL": ("VXAPL", ["AAPL"]),
@@ -398,9 +398,12 @@ MOTS_NEGATIFS = ["fall", "drop", "plunge", "slump", "crash", "decline", "loss", 
 # ---------------------------------------------------------------------------
 # 2) Données
 # ---------------------------------------------------------------------------
+REFERENCE_MONDE = "URTH"  # MSCI World : téléchargé pour la corrélation, pas affiché
+
+
 def telecharger_donnees():
     # threads=False : en parallèle, le cache de yfinance peut se bloquer ("database is locked")
-    brut = yf.download(list(UNIVERS), period="max", auto_adjust=True, progress=False, threads=False)
+    brut = yf.download(list(UNIVERS) + [REFERENCE_MONDE], period="max", auto_adjust=True, progress=False, threads=False)
     prix = nettoyer_prix(brut["Close"]).ffill().dropna(how="all")
     volumes = brut["Volume"]
     return prix, volumes
@@ -564,7 +567,7 @@ def calculer_indicateurs(prix, volumes):
             "Perf 6 mois %": (s.iloc[-1] / s.iloc[-126] - 1) * 100,
             "Perf 1 semaine %": (s.iloc[-1] / s.iloc[-6] - 1) * 100,
             # Corrélation avec le marché mondial (URTH) : sert à estimer le risque d'un portefeuille
-            "Corrélation monde": hebdo[t].corr(hebdo["URTH"], min_periods=26) if "URTH" in hebdo else np.nan,
+            "Corrélation monde": hebdo[t].corr(hebdo[REFERENCE_MONDE], min_periods=26) if REFERENCE_MONDE in hebdo else np.nan,
             "Perf annuelle 3 ans %": cagr_3ans,
             "Volatilité %": volatilite,
             "Pire baisse (10 ans) %": pire_baisse,

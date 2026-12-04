@@ -10,7 +10,8 @@ tick = list(sc.UNIVERS)
 f = rng.normal(0.0003, 0.01, len(dates))
 prix = pd.DataFrame({t: 100*np.exp(np.cumsum(f*rng.uniform(0, 1.5) + rng.normal(0, 0.01, len(dates)))) for t in tick}, index=dates)
 prix.loc[:"2024-01-10", "IBIT"] = np.nan   # historique court
-vol = pd.DataFrame(rng.uniform(1e5, 1e7, prix.shape), index=dates, columns=tick)
+prix[sc.REFERENCE_MONDE] = prix["SPY"]  # référence monde téléchargée à part, non affichée
+vol = pd.DataFrame(rng.uniform(1e5, 1e7, prix.shape), index=dates, columns=prix.columns)
 sc.lire_actualites = lambda t: {"total": 2, "positifs": 1, "negatifs": 1, "neutres": 0}
 sc.lire_taille = lambda t: (1e9, "USD")
 
@@ -19,7 +20,7 @@ assert len(df) == len(tick) == 250, len(df)
 assert df["Groupe"].nunique() == 8, sorted(df["Groupe"].unique())  # 8 catégories affichées
 assert df.loc["GLD", "Groupe"] == df.loc["SLV", "Groupe"] and df.loc["TLT", "Groupe"] == "Obligations"
 assert sc.AJUSTEMENT_RISQUE[sc.NATURE["NVDA"]] == 10 and sc.AJUSTEMENT_RISQUE[sc.NATURE["SMH"]] == 5  # risque inchangé
-assert abs(df.loc["URTH", "Corrélation monde"] - 1) < 1e-9
+assert abs(df.loc["SPY", "Corrélation monde"] - 1) < 1e-9 and "URTH" not in df.index
 assert df["Corrélation monde"].between(-1, 1).all()
 d = tempfile.mkdtemp()
 sc.exporter_appli(df, os.path.join(d, "appli.json"))
