@@ -220,7 +220,7 @@ GROUPES = {
         "RHM.DE": "Rheinmetall (Allemagne, défense)",
         "MBG.DE": "Mercedes-Benz (Allemagne)",
         "NESN.SW": "Nestlé (Suisse, alimentation)",
-        "ROG.SW": "Roche (Suisse, médicaments)",
+        "RHHBY": "Roche (Suisse, médicaments, cotation US)",
         "NOVN.SW": "Novartis (Suisse, médicaments)",
         "UBSG.SW": "UBS (Suisse, banque)",
         "ABBN.SW": "ABB (Suisse, électrification)",
