@@ -479,9 +479,9 @@ def exporter_historique(prix, chemin):
             continue
         dernier = s.iloc[-1]
         code = lambda x, k: [int(round(k * np.log(v / dernier))) for v in x]
-        jours = s.iloc[-63:]
+        jours = s.iloc[-22:]
         semaines = s.resample("W-FRI").last().dropna().iloc[-52:]
-        mois = s.resample("ME").last().dropna().iloc[-240:]
+        mois = s.resample("ME").last().dropna().iloc[-120:]
         ecarts = [int(x) for x in np.diff(jours.index.values).astype("timedelta64[D]").astype(int)]
         lignes.append(json.dumps({
             "t": t, "dernier": round(float(dernier), 4),
