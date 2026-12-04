@@ -13,6 +13,7 @@ prix.loc[:"2024-01-10", "IBIT"] = np.nan   # historique court
 vol = pd.DataFrame(rng.uniform(1e5, 1e7, prix.shape), index=dates, columns=tick)
 sc.lire_actualites = lambda t: {"total": 2, "positifs": 1, "negatifs": 1, "neutres": 0}
 sc.lire_taille = lambda t: 1e9
+sc.lire_stooq = lambda t: None   # pas de réseau dans le test
 
 df = sc.calculer_scores(sc.calculer_indicateurs(prix, vol))
 assert len(df) == 78, len(df)
@@ -25,7 +26,7 @@ sc.sauvegarder_excel(df, os.path.join(d, "x.xlsx"))
 j = json.load(open(os.path.join(d, "appli.json")))
 assert j["cols"] == sc.COLONNES_APPLI and len(j["rows"]) == 78
 assert all(len(r) == len(j["cols"]) for r in j["rows"])
-# double vérification : sans clé -> Non vérifié ; mêmes prix -> OK ; prix faussés -> Écart
+# double vérification : sans 2e source -> Non vérifié ; mêmes prix -> OK ; prix faussés -> Écart
 assert set(df["Vérification 2e source"]) == {"Non vérifié"}
 x = prix["SPY"].dropna()
 assert sc.verifier(x, None) == "Non vérifié"

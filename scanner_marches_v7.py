@@ -242,21 +242,22 @@ def lire_taille(ticker):
 # ---------------------------------------------------------------------------
 # 3) Indicateurs bruts
 # ---------------------------------------------------------------------------
-# 2e source de prix pour la double vérification (clé gratuite Stooq, secret GitHub STOOQ_APIKEY).
+# 2e source de prix pour la double vérification (Stooq). Clé facultative : secret GitHub STOOQ_APIKEY.
 STOOQ_CLE = os.environ.get("STOOQ_APIKEY", "")
 
 
 def lire_stooq(ticker):
     """Cours de clôture des 400 derniers jours selon Stooq, ou None si indisponible."""
     # shortcut: seuls les tickers américains sont vérifiés (Paris/Amsterdam restent « Non vérifié »), ajouter leur code Stooq si besoin
-    if not STOOQ_CLE or "." in ticker:
+    if "." in ticker:
         return None
     debut = (datetime.date.today() - datetime.timedelta(days=400)).strftime("%Y%m%d")
-    url = f"https://stooq.com/q/d/l/?s={ticker.lower()}.us&d1={debut}&i=d&apikey={STOOQ_CLE}"
+    url = f"https://stooq.com/q/d/l/?s={ticker.lower()}.us&d1={debut}&i=d" + (f"&apikey={STOOQ_CLE}" if STOOQ_CLE else "")
     try:
         time.sleep(0.5)  # rester poli avec le site
         requete = urllib.request.Request(url, headers={"User-Agent": "radar-invest"})
         with urllib.request.urlopen(requete, timeout=20) as r:
+            # sans clé valide, Stooq renvoie un texte d'explication au lieu du CSV : read_csv échoue, donc None
             q = pd.read_csv(io.BytesIO(r.read()), parse_dates=["Date"], index_col="Date")["Close"].dropna()
         return q if len(q) > 200 else None
     except Exception:
