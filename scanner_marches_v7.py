@@ -300,10 +300,35 @@ GROUPES = {
     },
 }
 
+# GROUPES décrit la nature de chaque actif (sert au calcul du risque, plus bas).
+# CATEGORIES est le rangement affiché dans l'appli : 8 catégories au lieu de 13.
+CATEGORIES = {
+    "Marchés de base": "ETF monde et grands indices",
+    "Styles et facteurs": "ETF monde et grands indices",
+    "Pays et régions": "ETF pays et régions",
+    "Secteurs et dividendes": "ETF secteurs et thèmes",
+    "ETF thématiques croissance": "ETF secteurs et thèmes",
+    "Obligations et diversifiants": "Obligations",
+    "Matières premières": "Or, matières premières et Bitcoin",
+    "Actions Amérique du Nord": "Actions Amériques",
+    "Actions Amérique latine": "Actions Amériques",
+    "Actions Europe": "Actions Europe, Afrique et Moyen-Orient",
+    "Actions Afrique et Moyen-Orient": "Actions Europe, Afrique et Moyen-Orient",
+    "Actions Asie": "Actions Asie-Pacifique",
+    "Actions Océanie": "Actions Asie-Pacifique",
+}
+# Exceptions : actifs rangés ailleurs que leur groupe d'origine
+CATEGORIE_ACTIF = {
+    "GLD": "Or, matières premières et Bitcoin", "IBIT": "Or, matières premières et Bitcoin",
+    "TLT": "Obligations", "VNQ": "ETF secteurs et thèmes", "LIT": "ETF secteurs et thèmes",
+    "ARKK": "ETF secteurs et thèmes", "SCHD": "ETF monde et grands indices",
+}
+NATURE = {}  # ticker -> groupe d'origine (risque)
 UNIVERS = {}
 for groupe, actifs in GROUPES.items():
     for ticker, nom in actifs.items():
-        UNIVERS[ticker] = (nom, groupe)
+        NATURE[ticker] = groupe
+        UNIVERS[ticker] = (nom, CATEGORIE_ACTIF.get(ticker, CATEGORIES[groupe]))
 
 # Rendement long terme "normal" supposé (% par an) : point de départ de l'estimation.
 RENDEMENT_REFERENCE = {"GLD": 4.0, "TLT": 4.0, "IEF": 4.0, "AGG": 4.0, "SHY": 3.5, "TIP": 4.0,
@@ -585,7 +610,7 @@ def calculer_scores(df):
     # Score de risque (0-100, 100 = très risqué), échelle absolue
     vol_pts = (df["Volatilité %"] / 60 * 100).clip(0, 100)
     baisse_pts = (-df["Pire baisse (10 ans) %"] / 80 * 100).clip(0, 100)
-    ajustement = df["Groupe"].map(AJUSTEMENT_RISQUE).fillna(0)
+    ajustement = pd.Series([AJUSTEMENT_RISQUE.get(NATURE.get(t), 0) for t in df.index], index=df.index)
     df["Score risque"] = (0.5 * vol_pts + 0.5 * baisse_pts + ajustement).clip(0, 100)
     df["Niveau de risque"] = pd.cut(
         df["Score risque"], [-1, 30, 50, 70, 101],

@@ -16,6 +16,9 @@ sc.lire_taille = lambda t: (1e9, "USD")
 
 df = sc.calculer_scores(sc.calculer_indicateurs(prix, vol))
 assert len(df) == len(tick) == 250, len(df)
+assert df["Groupe"].nunique() == 8, sorted(df["Groupe"].unique())  # 8 catégories affichées
+assert df.loc["GLD", "Groupe"] == df.loc["SLV", "Groupe"] and df.loc["TLT", "Groupe"] == "Obligations"
+assert sc.AJUSTEMENT_RISQUE[sc.NATURE["NVDA"]] == 10 and sc.AJUSTEMENT_RISQUE[sc.NATURE["SMH"]] == 5  # risque inchangé
 assert abs(df.loc["URTH", "Corrélation monde"] - 1) < 1e-9
 assert df["Corrélation monde"].between(-1, 1).all()
 d = tempfile.mkdtemp()
