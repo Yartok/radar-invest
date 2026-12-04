@@ -381,7 +381,8 @@ def telecharger_donnees():
     return prix, volumes
 
 
-SAUT_MAX = 0.4  # écart de log en une séance (+49 % / -33 %) au-delà duquel on suppose une erreur de cotation
+SAUT_MAX = np.log(3)  # x3 ou /3 en une séance : erreur de cotation (unité, division non ajustée)
+PIC = 0.4  # +49 % / -33 % effacé le lendemain : pic d'un jour, erreur aussi
 
 
 def nettoyer_prix(prix):
@@ -395,7 +396,9 @@ def nettoyer_prix(prix):
         if len(s) < 2:
             continue
         lr = np.log(s / s.shift(1)).fillna(0.0)
-        sauts = lr.abs() > SAUT_MAX
+        suivant = lr.shift(-1).fillna(0.0)
+        pic = (lr.abs() > PIC) & (suivant.abs() > PIC * 0.75) & (lr * suivant < 0)
+        sauts = (lr.abs() > SAUT_MAX) | pic | pic.shift(1, fill_value=False)
         if sauts.any():
             print(f"{t} : {int(sauts.sum())} saut(s) de cours corrigé(s), ex. {lr[sauts].index[0].date()}")
             lr[sauts] = 0.0
