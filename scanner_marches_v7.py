@@ -11,8 +11,12 @@
 # Dans Google Colab, si besoin, lance d'abord dans une cellule : !pip install yfinance
 
 import datetime
+import io
 import json
+import os
 import re
+import time
+import urllib.request
 
 import numpy as np
 import pandas as pd
@@ -238,6 +242,42 @@ def lire_taille(ticker):
 # ---------------------------------------------------------------------------
 # 3) Indicateurs bruts
 # ---------------------------------------------------------------------------
+# 2e source de prix pour la double vérification (clé gratuite Stooq, secret GitHub STOOQ_APIKEY).
+STOOQ_CLE = os.environ.get("STOOQ_APIKEY", "")
+
+
+def lire_stooq(ticker):
+    """Cours de clôture des 400 derniers jours selon Stooq, ou None si indisponible."""
+    # shortcut: seuls les tickers américains sont vérifiés (Paris/Amsterdam restent « Non vérifié »), ajouter leur code Stooq si besoin
+    if not STOOQ_CLE or "." in ticker:
+        return None
+    debut = (datetime.date.today() - datetime.timedelta(days=400)).strftime("%Y%m%d")
+    url = f"https://stooq.com/q/d/l/?s={ticker.lower()}.us&d1={debut}&i=d&apikey={STOOQ_CLE}"
+    try:
+        time.sleep(0.5)  # rester poli avec le site
+        requete = urllib.request.Request(url, headers={"User-Agent": "radar-invest"})
+        with urllib.request.urlopen(requete, timeout=20) as r:
+            q = pd.read_csv(io.BytesIO(r.read()), parse_dates=["Date"], index_col="Date")["Close"].dropna()
+        return q if len(q) > 200 else None
+    except Exception:
+        return None
+
+
+def verifier(s, q):
+    """Compare les perfs 1 semaine et 12 mois des deux sources, calculées sur les mêmes dates."""
+    if q is None:
+        return "Non vérifié"
+    c = pd.concat([s, q], axis=1, join="inner").dropna()
+    if len(c) < 200:
+        return "Non vérifié"
+    a, b = c.iloc[:, 0], c.iloc[:, 1]
+    perf = lambda x, n: (x.iloc[-1] / x.iloc[-1 - n] - 1) * 100
+    n = min(250, len(c) - 1)
+    # tolérances : les dividendes peuvent être traités différemment selon la source
+    ok = abs(perf(a, 5) - perf(b, 5)) <= 1.5 and abs(perf(a, n) - perf(b, n)) <= 7
+    return "OK" if ok else "Écart"
+
+
 def calculer_indicateurs(prix, volumes):
     lignes = []
     # Rendements hebdomadaires sur 5 ans (hebdo : évite les décalages d'horaires entre bourses)
@@ -292,6 +332,7 @@ def calculer_indicateurs(prix, volumes):
             "Perf annuelle 3 ans %": cagr_3ans,
             "Volatilité %": volatilite,
             "Pire baisse (10 ans) %": pire_baisse,
+            "Vérification 2e source": verifier(s, lire_stooq(t)),
             "Articles 7 jours": actus["total"],
             "Articles positifs": actus["positifs"],
             "Articles négatifs": actus["negatifs"],
@@ -414,6 +455,9 @@ METHODE = [
     "  sur 5 ans. 1 = bouge pareil, 0 = sans lien. Sert à estimer le risque d'un portefeuille.",
     "Pétrole, gaz, blé... : ETF sur contrats à terme, qui perdent souvent du rendement en les renouvelant.",
     "",
+    "Vérification 2e source : les perfs 1 semaine et 12 mois de Yahoo sont comparées à celles de Stooq.",
+    "  OK = les deux sources concordent ; Écart = chiffres à prendre avec prudence ; Non vérifié = pas de 2e source.",
+    "",
     "Les scores sont des classements relatifs entre ces actifs, pas des probabilités de gain.",
     "Les actifs cotés en EUR (.AS, .PA) et en USD ne sont pas directement comparables (change).",
     "Le passé ne garantit pas l'avenir. Ceci n'est pas un conseil financier.",
@@ -450,6 +494,7 @@ COLONNES_APPLI = [
     "Score rendement/risque", "Score popularité", "Estimation prudente %/an", "Volatilité %",
     "Pire baisse (10 ans) %", "Rendement annuel moyen depuis le début %", "Perf 12 mois %",
     "Perf 1 semaine %", "Corrélation monde", "Articles positifs", "Articles négatifs",
+    "Vérification 2e source",
 ]
 
 

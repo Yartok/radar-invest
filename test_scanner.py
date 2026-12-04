@@ -25,4 +25,11 @@ sc.sauvegarder_excel(df, os.path.join(d, "x.xlsx"))
 j = json.load(open(os.path.join(d, "appli.json")))
 assert j["cols"] == sc.COLONNES_APPLI and len(j["rows"]) == 78
 assert all(len(r) == len(j["cols"]) for r in j["rows"])
+# double vérification : sans clé -> Non vérifié ; mêmes prix -> OK ; prix faussés -> Écart
+assert set(df["Vérification 2e source"]) == {"Non vérifié"}
+x = prix["SPY"].dropna()
+assert sc.verifier(x, None) == "Non vérifié"
+assert sc.verifier(x, x.iloc[-300:].copy()) == "OK"
+faux = x.iloc[-300:].copy(); faux.iloc[-1] *= 1.10
+assert sc.verifier(x, faux) == "Écart"
 print("OK", len(open(os.path.join(d, "appli.json")).read()), "car.", j["rows"][0][:4])

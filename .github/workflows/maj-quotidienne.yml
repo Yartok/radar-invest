@@ -18,6 +18,8 @@ jobs:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy openpyxl
       - run: python scanner_marches_v7.py
+        env:
+          STOOQ_APIKEY: ${{ secrets.STOOQ_APIKEY }}   # clé gratuite Stooq (2e source), facultative
       - name: Publier les JSON
         run: |
           mkdir -p data
