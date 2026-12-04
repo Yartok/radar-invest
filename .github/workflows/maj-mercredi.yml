@@ -1,0 +1,29 @@
+name: Mise à jour du mercredi
+
+on:
+  schedule:
+    - cron: "0 6 * * 3"   # chaque mercredi, 06:00 UTC (07h ou 08h à Paris)
+  workflow_dispatch:       # bouton "Run workflow" pour lancer à la main
+
+permissions:
+  contents: write
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy openpyxl
+      - run: python scanner_marches_v6.py
+      - name: Publier le JSON
+        run: |
+          mkdir -p data
+          mv classement_marches.json data/classement_marches.json
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add data/classement_marches.json
+          git commit -m "Données du $(date +%F)" || echo "Rien à changer"
+          git push
