@@ -376,9 +376,32 @@ MOTS_NEGATIFS = ["fall", "drop", "plunge", "slump", "crash", "decline", "loss", 
 def telecharger_donnees():
     # threads=False : en parallèle, le cache de yfinance peut se bloquer ("database is locked")
     brut = yf.download(list(UNIVERS), period="max", auto_adjust=True, progress=False, threads=False)
-    prix = brut["Close"].ffill().dropna(how="all")
+    prix = nettoyer_prix(brut["Close"]).ffill().dropna(how="all")
     volumes = brut["Volume"]
     return prix, volumes
+
+
+SAUT_MAX = 0.4  # écart de log en une séance (+49 % / -33 %) au-delà duquel on suppose une erreur de cotation
+
+
+def nettoyer_prix(prix):
+    """Corrige les erreurs fréquentes des historiques Yahoo : cours nuls ou négatifs,
+    pics d'un jour, changement d'unité (pence/livres) ou division d'actions non ajustée.
+    Le saut suspect est neutralisé et l'historique antérieur est recalé sur le cours actuel."""
+    propre = prix.copy()
+    for t in prix.columns:
+        s = prix[t].dropna()
+        s = s[s > 0]
+        if len(s) < 2:
+            continue
+        lr = np.log(s / s.shift(1)).fillna(0.0)
+        sauts = lr.abs() > SAUT_MAX
+        if sauts.any():
+            print(f"{t} : {int(sauts.sum())} saut(s) de cours corrigé(s), ex. {lr[sauts].index[0].date()}")
+            lr[sauts] = 0.0
+        cumul = lr.cumsum()
+        propre[t] = (s.iloc[-1] * np.exp(cumul - cumul.iloc[-1])).reindex(prix.index)
+    return propre
 
 
 def _compter_mots(texte, mots):
