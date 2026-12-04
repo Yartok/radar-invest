@@ -188,7 +188,7 @@ GROUPES = {
     },
     "Actions Europe": {
         "ASML.AS": "ASML (Pays-Bas, machines pour puces)",
-        "NOVO-B.CO": "Novo Nordisk (Danemark, traitements obésité)",
+        "NVO": "Novo Nordisk (Danemark, traitements obésité, cotation US)",
         "SAP.DE": "SAP (Allemagne, logiciels)",
         "MC.PA": "LVMH (France, luxe)",
         "RMS.PA": "Hermès (France, luxe)",
