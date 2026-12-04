@@ -132,7 +132,8 @@ MOTS_NEGATIFS = ["fall", "drop", "plunge", "slump", "crash", "decline", "loss", 
 # 2) Données
 # ---------------------------------------------------------------------------
 def telecharger_donnees():
-    brut = yf.download(list(UNIVERS), period="max", auto_adjust=True, progress=False)
+    # threads=False : en parallèle, le cache de yfinance peut se bloquer ("database is locked")
+    brut = yf.download(list(UNIVERS), period="max", auto_adjust=True, progress=False, threads=False)
     prix = brut["Close"].ffill().dropna(how="all")
     volumes = brut["Volume"]
     return prix, volumes
