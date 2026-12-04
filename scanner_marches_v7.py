@@ -249,7 +249,8 @@ STOOQ_CLE = os.environ.get("STOOQ_APIKEY", "")
 def lire_stooq(ticker):
     """Cours de clôture des 400 derniers jours selon Stooq, ou None si indisponible."""
     # shortcut: seuls les tickers américains sont vérifiés (Paris/Amsterdam restent « Non vérifié »), ajouter leur code Stooq si besoin
-    if "." in ticker:
+    # sans clé, Stooq ne répond pas aux serveurs GitHub (testé le 4/12/2026 : 78 échecs, 15 min perdues)
+    if not STOOQ_CLE or "." in ticker:
         return None
     debut = (datetime.date.today() - datetime.timedelta(days=400)).strftime("%Y%m%d")
     url = f"https://stooq.com/q/d/l/?s={ticker.lower()}.us&d1={debut}&i=d" + (f"&apikey={STOOQ_CLE}" if STOOQ_CLE else "")
