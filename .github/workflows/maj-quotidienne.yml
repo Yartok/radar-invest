@@ -2,7 +2,7 @@ name: Mise à jour quotidienne
 
 on:
   schedule:
-    - cron: "23 4 * * *"   # chaque jour, 04:23 UTC (5h23 ou 6h23 à Paris), avant la copie dans l'appli à 7h39
+    - cron: "23 4 * * 1-5"   # du lundi au vendredi, 04:23 UTC (5h23 ou 6h23 à Paris) ; rien le week-end, marchés fermés
   workflow_dispatch:       # bouton "Run workflow" pour lancer à la main
 
 permissions:
