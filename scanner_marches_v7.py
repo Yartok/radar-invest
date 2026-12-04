@@ -140,6 +140,27 @@ AJUSTEMENT_RISQUE = {
     "Actions individuelles": 10,
 }
 
+# Indices de volatilité (« indices de la peur ») et les actifs qu'ils mesurent directement.
+# Un indice qui n'est plus publié par Yahoo est ignoré sans erreur.
+INDICES_VOLATILITE = {
+    "^VIX": ("VIX", ["SPY", "VTI", "URTH", "IWDA.AS", "CW8.PA", "VT"]),
+    "^VXN": ("VXN", ["QQQ"]),
+    "^RVX": ("RVX", ["IWM"]),
+    "^V2TX": ("VSTOXX", ["VGK", "EWG", "EWQ"]),
+    "^VXEEM": ("VXEEM", ["EEM"]),
+    "^VXEWZ": ("VXEWZ", ["EWZ"]),
+    "^VXFXI": ("VXFXI", ["MCHI"]),
+    "^INDIAVIX": ("India VIX", ["INDA"]),
+    "^GVZ": ("GVZ", ["GLD"]),
+    "^VXSLV": ("VXSLV", ["SLV"]),
+    "^OVX": ("OVX", ["USO", "BNO"]),
+    "^MOVE": ("MOVE", ["TLT", "IEF", "AGG", "LQD"]),
+    "^VXTLT": ("VXTLT", ["TLT"]),
+    "^VXAPL": ("VXAPL", ["AAPL"]),
+    "^VXAZN": ("VXAZN", ["AMZN"]),
+    "^VXGOG": ("VXGOG", ["GOOGL"]),
+}
+
 # Poids du SCORE TOTAL (la somme fait 1.0). Modifie-les selon ce qui compte pour toi.
 # Les actualités ne font PAS partie du score total (colonnes d'information seulement).
 POIDS_TOTAL = {
@@ -455,7 +476,7 @@ COLONNES_APPLI = [
 ]
 
 
-def exporter_appli(df, chemin):
+def exporter_appli(df, chemin, vol=()):
     """Fichier compact copié chaque jour dans la base partagée de l'appli."""
     d = df.reset_index()[COLONNES_APPLI].round(1)
     d["Corrélation monde"] = df["Corrélation monde"].round(2).values
@@ -464,7 +485,7 @@ def exporter_appli(df, chemin):
     t = json.loads(d.to_json(orient="split", index=False))
     with open(chemin, "w", encoding="utf-8") as f:
         json.dump({"genere_le": datetime.date.today().isoformat(),
-                   "cols": t["columns"], "rows": t["data"]}, f, ensure_ascii=False, separators=(",", ":"))
+                   "cols": t["columns"], "rows": t["data"], "vol": list(vol)}, f, ensure_ascii=False, separators=(",", ":"))
 
 
 def exporter_historique(prix, chemin):
@@ -493,6 +514,32 @@ def exporter_historique(prix, chemin):
         f.write('{"genere_le":"%s","actifs":[\n%s\n]}\n' % (datetime.date.today().isoformat(), ",\n".join(lignes)))
 
 
+def resumer_volatilite(series):
+    """Pour chaque indice : [nom, dernier, moyenne 1 an, rang dans l'année en %, variation 1 semaine, actifs liés]."""
+    sortie = []
+    for code, (nom, actifs) in INDICES_VOLATILITE.items():
+        s = series.get(code)
+        if s is None:
+            continue
+        s = s.dropna()
+        if len(s) < 200:
+            continue
+        an = s.iloc[-252:]
+        dernier = float(s.iloc[-1])
+        sortie.append([nom, round(dernier, 1), round(float(an.mean()), 1),
+                       int(round((an <= dernier).mean() * 100)),
+                       round(dernier - float(s.iloc[-6]), 1), actifs])
+    return sortie
+
+
+def lire_volatilite():
+    try:
+        brut = yf.download(list(INDICES_VOLATILITE), period="2y", auto_adjust=False, progress=False, threads=False)
+        return resumer_volatilite({c: brut["Close"][c] for c in brut["Close"].columns})
+    except Exception:
+        return []
+
+
 if __name__ == "__main__":
     print("Téléchargement des données (peut prendre une à deux minutes)...")
     prix, volumes = telecharger_donnees()
@@ -515,7 +562,9 @@ if __name__ == "__main__":
     print("\nFichier classement_marches.xlsx enregistré (onglets : Classement et Méthode).")
     exporter_json(resultat, "classement_marches.json")
     print("Fichier classement_marches.json enregistré (pour l'appli Radar Invest).")
-    exporter_appli(resultat, "appli.json")
+    vol = lire_volatilite()
+    print("Indices de volatilité trouvés :", ", ".join(v[0] for v in vol) or "aucun")
+    exporter_appli(resultat, "appli.json", vol)
     exporter_historique(prix, "historique.json")
     try:
         from google.colab import files  # télécharge automatiquement dans Colab

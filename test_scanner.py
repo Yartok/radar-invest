@@ -34,4 +34,9 @@ x = prix[a0["t"]].dropna()
 assert abs(a0["dernier"] * np.exp(a0["s"]["v"][0] / 1000) / x.resample("W-FRI").last().dropna().iloc[-52] - 1) < 0.001
 assert j["cols"][-1] == "Dernier cours" and isinstance(j["rows"][0][-2], str)
 print("historique", os.path.getsize(os.path.join(d, "historique.json")), "octets")
+# indices de volatilité : résumé correct, indice absent ou trop court ignoré
+idx = pd.bdate_range("2025-01-01", periods=300)
+v = sc.resumer_volatilite({"^VIX": pd.Series(np.r_[np.full(299, 20.0), 30.0], index=idx), "^OVX": pd.Series([30.0] * 50)})
+assert v == [["VIX", 30.0, 20.0, 100, 10.0, sc.INDICES_VOLATILITE["^VIX"][1]]], v
+assert all(t in sc.UNIVERS for _, (_, a) in sc.INDICES_VOLATILITE.items() for t in a)
 print("OK", len(open(os.path.join(d, "appli.json")).read()), "car.", j["rows"][0][:4])
