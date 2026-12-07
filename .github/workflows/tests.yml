@@ -1,0 +1,20 @@
+name: Tests
+
+# Vérifie le script à chaque modification (hors données publiées par les robots)
+on:
+  push:
+    paths-ignore: ["data/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy openpyxl
+      - run: python test_scanner.py
