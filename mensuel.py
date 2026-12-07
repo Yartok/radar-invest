@@ -40,8 +40,9 @@ def ligne(i):
     prix = _n(i.get("currentPrice") or i.get("regularMarketPrice"), 1, 4)
     div = _n(i.get("dividendRate") or i.get("trailingAnnualDividendRate"), 1, 4)
     rdt = div / prix * 100 if div and prix else None
-    if i.get("currency") in SOUS_UNITES:  # unités du dividende incertaines : on prend le rendement déjà calculé par Yahoo
+    if i.get("currency") in SOUS_UNITES:  # dividende en livres ou rands, cours en pence ou cents : Yahoo se trompe d'un facteur 100
         rdt = _n(i.get("trailingAnnualDividendYield"), 100, 4)
+        rdt = rdt * 100 if rdt is not None and rdt < 0.25 else rdt
     rdt = round(rdt, 2) if rdt is not None and 0 < rdt <= 25 else None
     per = _n(i.get("trailingPE"))
     nb = i.get("numberOfAnalystOpinions")
