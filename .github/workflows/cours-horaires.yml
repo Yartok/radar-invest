@@ -2,7 +2,7 @@ name: Cours horaires
 
 on:
   schedule:
-    - cron: "7 8-16 * * 1-5"   # du lundi au vendredi, chaque heure de 08:07 à 16:07 UTC (9h-17h Paris en hiver)
+    - cron: "40 11,16 * * 1-5"   # du lundi au vendredi, 11:40 et 16:40 UTC (12h40 et 17h40 Paris en hiver, après la clôture européenne de 17h30)
   workflow_dispatch:
 
 permissions:
