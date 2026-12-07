@@ -1,0 +1,32 @@
+name: Données mensuelles
+
+on:
+  schedule:
+    - cron: "41 5 1 * *"   # le 1er de chaque mois à 5h41 UTC (chiffres clés, dividendes, résultats, analystes)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: donnees
+  cancel-in-progress: false
+
+jobs:
+  mensuel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy openpyxl
+      - run: python mensuel.py
+      - name: Enregistrer
+        run: |
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add data/mensuel.json
+          git commit -m "Données mensuelles du $(date -u +%F)" || exit 0
+          git pull --rebase && git push

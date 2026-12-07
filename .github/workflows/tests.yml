@@ -18,3 +18,4 @@ jobs:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy openpyxl
       - run: python test_scanner.py
+      - run: python test_mensuel.py
