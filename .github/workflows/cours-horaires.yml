@@ -2,7 +2,9 @@ name: Cours horaires
 
 on:
   schedule:
-    - cron: "40 11,16 * * 1-5"   # du lundi au vendredi, 11:40 et 16:40 UTC (12h40 et 17h40 Paris en hiver, après la clôture européenne de 17h30)
+    # Publications 10h20 et 16h30 Paris. Cron GitHub = UTC : 2 relevés par créneau pour couvrir l'heure d'hiver et l'heure d'été
+    - cron: "55 7,8 * * 1-5"    # 9h55 Paris (8h55 en hiver)
+    - cron: "5 14,15 * * 1-5"   # 16h05 Paris (15h05 en hiver)
   workflow_dispatch:
 
 permissions:
