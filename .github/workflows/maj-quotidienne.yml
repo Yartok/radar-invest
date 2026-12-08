@@ -1,9 +1,11 @@
 name: Mise à jour quotidienne
 
 on:
-  # Lancé par la tâche planifiée de 9h20 (Paris), après l'ouverture des bourses européennes :
-  # avant 9 h, Yahoo perd parfois la séance de la veille pour l'Europe (constaté le 8 décembre 2026).
-  workflow_dispatch:       # aussi le bouton "Run workflow" pour lancer à la main
+  schedule:
+    # 08:07 UTC (9h07 Paris en hiver, 10h07 en été), du lundi au vendredi, après l'ouverture des bourses européennes :
+    # avant 9 h, Yahoo perd parfois la séance de la veille pour l'Europe (constaté le 8 décembre 2026).
+    - cron: "7 8 * * 1-5"
+  workflow_dispatch:       # bouton "Run workflow" pour lancer à la main
 
 permissions:
   contents: write
