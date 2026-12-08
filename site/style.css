@@ -185,4 +185,8 @@ details.i>.box{box-shadow:none;padding:0;margin:.4rem 0}
 .mpx summary::-webkit-details-marker{display:none}
 .mp2:has(label[hidden]){grid-template-columns:auto minmax(0,1fr)}
 .mp2 label[hidden]{display:none}
+.imp{display:grid;grid-template-columns:auto minmax(0,1fr) 6.5em 6em;gap:6px 8px;align-items:center;margin:.6rem 0}
+.imp b{font-weight:500;overflow-wrap:anywhere}.imp input[type=checkbox]{width:22px;height:22px;margin:0}
+.imp small{grid-column:2/-1;margin-top:-4px}
+@media(max-width:480px){.imp{grid-template-columns:auto minmax(0,1fr) 5.5em}.imp .iq{grid-column:3}.imp .ic{grid-column:2}}
 .box details.i{background:var(--bg);box-shadow:none}

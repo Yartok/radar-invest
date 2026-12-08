@@ -241,6 +241,7 @@ const csv=(t,L)=>"﻿"+[t,...L].map(l=>l.map(csvC).join(";")).join("\r\n");/* ; 
 async function telecharger(nom,txt,m){const e=$(m);if(!DL){e.textContent="Téléchargement indisponible ici.";return}
  try{await DL.save({filename:nom,data:txt});e.textContent=""}catch(x){const c=x&&x.code;e.textContent=c==="declined"?"":c==="host_unavailable"?"Ouvre l’appli dans un navigateur pour télécharger.":c==="rate_limited"?"Une demande est déjà ouverte, réessaie dans un instant.":"Le téléchargement n’a pas marché."}}
 (async()=>{try{const c=window.claude;DL=c&&c.use?await c.use("downloads"):null;document.querySelectorAll(".dlz").forEach(p=>p.hidden=!DL)}catch(e){}})();
+(async()=>{try{const c=window.claude,s=c&&c.use?await c.use("sample"):null,L=s&&await s.limits();if(s&&L&&L.images){SAMPLE=s;$("#mpib").hidden=false}}catch(e){}})();
 $("#dlc").onclick=()=>telecharger(`radar-invest-classement-${aujourdhui()}.csv`,csv(["Rang","Actif","Code","Catégorie","Score","Risque","Estimation %/an","Volatilité %","Pire baisse 10 ans %","Perf 12 mois %","Perf 1 semaine %","Dernier cours","Devise"],
  VUE.map((x,i)=>[i+1,x.r.Actif,x.r.Ticker,x.r.Groupe,Math.round(x.s),x.r[K.niv],x.r[K.est],x.r[K.vol],x.r[K.dd],x.r[K.p12],x.r[K.p1s],x.r[K.dc],x.r.Devise])),"#dlcm");
 $("#dlm").onclick=()=>telecharger(`radar-invest-${MP.pfs[MP.i].nom.replace(/[^\p{L}\p{N} _-]+/gu,"").trim()||"portefeuille"}-${aujourdhui()}.csv`,
@@ -300,6 +301,31 @@ function trouverCode(code){const c=String(code||"").trim().toUpperCase();if(!c)r
  const r=data.find(x=>x.Ticker.toUpperCase()===c);if(r)return{r,x:null,prix:prixEur(r)};
  for(const [d,v] of Object.entries(ETF_DOM)){const x=v.e.find(y=>y[1]===c);if(x){const t=Object.keys(DOM_DE).find(k=>DOM_DE[k]===d&&parT(k));if(t)return{r:parT(t),x,prix:null}}}
  return null}
+/* Import depuis une capture d'écran : Claude lit l'image (capacité sample), la personne coche les lignes à garder */
+let SAMPLE=null,IMP=null;
+const lireNb=v=>{const n=typeof v==="number"?v:parseFloat(String(v??"").replace(/\s/g,"").replace(",","."));return isFinite(n)&&n>0?n:null};
+function catalogue(){return data.map(r=>r.Ticker+" | "+r.Actif).join("\n")+"\n"+Object.values(ETF_DOM).flatMap(v=>v.e.map(y=>y[1]+" | "+y[0])).join("\n")}
+async function lireCapture(f){const e=$("#mpimp");
+ if(!/^image\//.test(f.type)){e.innerHTML="<p class=\"box\"><small>Choisis une image (capture d’écran).</small></p>";return}
+ e.innerHTML="<p class=\"box\"><small>Lecture de la capture par Claude… (10 à 30 secondes)</small></p>";
+ try{const v=await SAMPLE.json(`Tu lis une capture d'écran d'un portefeuille boursier (application d'une banque ou d'un courtier). Extrais chaque ligne détenue (action, ETF, fonds). Pour chacune, trouve le code correspondant dans le CATALOGUE ci-dessous (colonne de gauche : code de l'appli ou ISIN d'un ETF). Si un ISIN visible figure au catalogue, prends-le. Si rien ne correspond vraiment, mets code à null : ne devine pas. N'invente aucun chiffre : null si illisible.
+Réponds uniquement avec ce JSON : {"lignes":[{"nom":"nom tel qu'affiché","code":"CODE ou null","quantite":nombre de parts ou null,"valeur":valeur actuelle de la ligne en euros ou null,"pru":prix de revient unitaire en euros ou null}]}
+CATALOGUE :
+${catalogue()}`,{images:[f],modelTier:"default"});
+  const L=(v&&Array.isArray(v.lignes)?v.lignes:[]).slice(0,60).map(x=>{const c=String(x&&x.code||"").trim().toUpperCase(),ok=!!trouverCode(c);
+   return{nom:String(x&&x.nom||"").slice(0,60),c:ok?c:"",q:lireNb(x&&x.quantite),v:lireNb(x&&x.valeur),a:lireNb(x&&x.pru)}});
+  if(!L.length){e.innerHTML="<p class=\"box\"><small>Aucune ligne trouvée sur cette capture. Essaie une capture plus nette de la liste de tes positions.</small></p>";return}
+  IMP=L.map(l=>({...l,on:!!l.c&&!!(l.q||l.v)}));afficherImport()}
+ catch(err){const c=err&&err.code;if(c==="not_granted"){$("#mpib").hidden=true;e.innerHTML=""}else e.innerHTML=`<p class="box"><small>${c==="rate_limited"?"Trop de demandes pour le moment : réessaie dans quelques minutes.":"La lecture n’a pas marché. Réessaie, ou saisis tes lignes à la main."}</small></p>`}}
+function afficherImport(){const e=$("#mpimp");if(!IMP){e.innerHTML="";return}const pf=MP.pfs[MP.i];
+ e.innerHTML=`<div class="box"><h3>Lignes lues sur ta capture</h3><p><small>Coche celles à garder et corrige le code si besoin (code de l’appli ou ISIN). Une ligne sans quantité est ajoutée en montant (€). Vérifie les chiffres : la lecture peut se tromper.</small></p>
+ ${IMP.map((l,i)=>`<div class="imp"><input type="checkbox" data-ii="${i}" data-ik="on"${l.on?" checked":""} aria-label="Garder ${esc(l.nom)}"><b>${esc(l.nom||"(sans nom)")}</b><input class="ic" data-ii="${i}" data-ik="c" value="${esc(l.c)}" placeholder="code" aria-label="Code de ${esc(l.nom)}" list="mpcodes"><input class="iq" data-ii="${i}" data-ik="q" type="number" min="0" step="any" inputmode="decimal" value="${l.q??""}" placeholder="${l.v?esc(num(l.v,0))+" €":"quantité"}" aria-label="Quantité de ${esc(l.nom)}"><small id="ii${i}">${l.c?"":"Code à préciser : cette ligne n’est pas suivie par l’appli."}</small></div>`).join("")}
+ <div class="bar"><button id="impnew" class="pri">Créer un nouveau portefeuille</button><button id="impadd">Ajouter à « ${esc(pf.nom||"Sans nom")} »</button><button id="impno">Annuler</button></div></div>`}
+function importer(nouveau){const L=IMP.filter(l=>l.on&&trouverCode(l.c)&&(l.q||l.v)).map(l=>JSON.parse(JSON.stringify({c:l.c,q:String(l.q||Math.round(l.v*100)/100),u:l.q?undefined:"e",a:l.a&&l.q?l.a:undefined})));
+ if(!L.length){$("#impnew").insertAdjacentHTML("beforebegin","<small>Coche au moins une ligne avec un code reconnu.</small> ");return}
+ if(nouveau){MP.pfs.push({nom:"Portefeuille "+(MP.pfs.length+1),env:"cto",m:100,n:10,l:L});MP.i=MP.pfs.length-1;OUV.add("mpr")}
+ else{const pf=MP.pfs[MP.i];pf.l=pf.l.filter(l=>l.c||l.q).concat(L)}
+ IMP=null;mpSauver();afficherImport();rendreMP()}
 const ENV_C={cto:"Compte-titres",pea:"PEA de moins de 5 ans",pea5:"PEA de 5 ans ou plus"},mprRes=pf=>`${ENV_C[pf.env]||ENV_C.cto} · ${eur(Math.max(0,+pf.m||0))} par mois · ${Math.max(1,Math.round(+pf.n||10))} ans`;
 function rendreMP(){const pf=MP.pfs[MP.i];
  $("#mpcodes").innerHTML=data.map(r=>`<option value="${esc(r.Ticker)}">${esc(r.Actif)}</option>`).join("")+Object.values(ETF_DOM).flatMap(d=>d.e.map(x=>`<option value="${esc(x[1])}">${esc(x[0])}</option>`)).join("");
@@ -361,6 +387,12 @@ function reequilibrer(rows,tot,m){const T=rows.reduce((a,r)=>a+r.t,0),titre="";
  <p><small>${m>0?`Répartition de ton prochain versement de ${eur(m)} pour te rapprocher de ta cible sans rien vendre. ${mois===0?"Tu es déjà à moins de 2 points de ta cible sur chaque ligne.":mois!=null?`Si les cours ne bougeaient pas, l’écart passerait sous 2 points par ligne en environ ${mois} mois.`:"Avec les seuls versements, il faudrait plus de 20 ans : vendre une partie de la ligne trop grosse irait plus vite (attention à l’impôt hors PEA)."}`:"Indique un versement par mois pour voir comment le répartir."}</small></p>`}
 $("#mpl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;mpSup=false;
  if(b.dataset.mpn!=null){OUV.add("mpr");MP.pfs.push({nom:"Portefeuille "+(MP.pfs.length+1),env:"cto",m:100,n:10,l:[{c:"",q:""}]});MP.i=MP.pfs.length-1}else MP.i=+b.dataset.mp;mpSauver();rendreMP();$("#mpnom").focus()});
+$("#mpcap").addEventListener("click",()=>$("#mpfile").click());
+$("#mpfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f&&SAMPLE)lireCapture(f)});
+$("#mpimp").addEventListener("input",e=>{const t=e.target,l=IMP&&IMP[+t.dataset.ii];if(!l)return;
+ if(t.dataset.ik==="on")l.on=t.checked;else if(t.dataset.ik==="q")l.q=lireNb(t.value);
+ else{l.c=t.value.trim().toUpperCase();const ok=!!trouverCode(l.c),m=$("#ii"+t.dataset.ii);if(m)m.textContent=ok?"":"Code à préciser : cette ligne n’est pas suivie par l’appli."}});
+$("#mpimp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="impno"){IMP=null;afficherImport()}else if(b.id==="impnew")importer(true);else if(b.id==="impadd")importer(false)});
 $("#mpe").addEventListener("input",e=>{const t=e.target,pf=MP.pfs[MP.i];
  if(t.id==="mpnom"){pf.nom=t.value;const b=$(`#mpl [data-mp="${MP.i}"]`);if(b)b.textContent=t.value||"Sans nom"}
  else if(t.id==="mpm")pf.m=t.value;else if(t.id==="mpenv")pf.env=t.value;else if(t.id==="mpn")pf.n=t.value;if(/^mp(m|n|env)$/.test(t.id)&&$("#mprs"))$("#mprs").textContent=mprRes(pf);
