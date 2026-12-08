@@ -1,0 +1,41 @@
+Diagnostic — session planifiee du 2026-12-08 (cloud)
+
+1. Outils disponibles
+Charges d'emblee : Agent, Artifact, Bash, Edit, Glob, Grep, ListAgents, Projects, PushNotification, Read,
+ReadNotifications, RefreshMcpTools, ReportFindings, ScheduleWakeup, SendUserFile, SendUserMessage,
+ShowOnboardingRolePicker, Skill, ToolSearch, Write,
+mcp__Claude_Docs__batch, mcp__Claude_Docs__guide, mcp__Claude_Docs__update,
+mcp__claude-code-remote__create_trigger, delete_trigger, fire_trigger, list_triggers, send_later,
+subscribe_pr_activity, unsubscribe_pr_activity, update_trigger,
+mcp__memory__memory_append, memory_list, memory_read, memory_str_replace, memory_write.
+
+Differes (via ToolSearch) : ArtifactComments, ArtifactData, CronCreate, CronDelete, CronList, DesignSync,
+EnterWorktree, ExitWorktree, ListConnectors, ListMcpResourcesTool, ListPlugins, ListSkills, McpTaskCheck,
+McpTaskResumePolling, Monitor, NotebookEdit, ReadMcpResourceDirTool, ReadMcpResourceTool, SearchMcpRegistry,
+SearchPlugins, SearchSkills, SendMessage, SuggestConnectors, SuggestPluginInstall, SuggestSkills,
+TaskCreate, TaskGet, TaskList, TaskStop, TaskUpdate, WebFetch, WebSearch,
+mcp__Claude_Docs__create, delete, export, query, read,
+mcp__Gmail__* (apply_sensitive_message_label, apply_sensitive_thread_label, create_draft, create_label,
+ delete_draft, delete_label, download_gmail_attachment, forward, get_draft, get_message, get_thread,
+ label_message, label_thread, list_drafts, list_labels, mark_message_spam, mark_thread_spam, reply,
+ search_threads, send_message, trash_message, trash_thread, unlabel_message, unlabel_thread,
+ unmark_message_spam, unmark_thread_spam, untrash_message, untrash_thread, update_draft, update_label,
+ update_message_labels),
+mcp__Google_Docs__read_doc, update_doc,
+mcp__Google_Drive__* (copy_file, create_file, download_file_content, get_file_metadata, get_file_permissions,
+ get_shared_drive_metadata, list_file_revisions, list_recent_files, list_shared_drives, read_file_content,
+ request_access, search_files, share_file, trash_file, update_file),
+mcp__Google_Sheets__* (append_values, batch_clear_values, copy_sheet_to_another_spreadsheet, get_spreadsheet,
+ get_values, insert_dimension, update_formulas, update_spreadsheet, update_values),
+mcp__memory__memory_delete.
+
+ToolSearch "artifact"         -> renvoie seulement l'outil "Artifact" (deja charge).
+ToolSearch "claude-artifacts" -> "No matching deferred tools found".
+Aucun outil mcp__claude-artifacts__* dans cette session.
+
+2. mcp__claude-artifacts__get_artifact
+ToolSearch "select:mcp__claude-artifacts__get_artifact" -> "No matching deferred tools found".
+L'outil n'existe pas : appel impossible.
+Test equivalent (lecture seule) : Artifact action=read url=https://claude.ai/artifact/c0ee0524-f844-491c-b136-2d410c3408fe
+-> SUCCES. Version 1796714988-2bac, 157.4KB, 8 fichiers publies, "owned by you, shared with anyone with the link",
+   contract 0.2.103, capabilities db (rule path=radar read=view write=admin), downloads, user. Titre de page : "Radar Invest".
