@@ -1,9 +1,9 @@
 name: Mise à jour quotidienne
 
 on:
-  schedule:
-    - cron: "23 4 * * 1-5"   # du lundi au vendredi, 04:23 UTC (5h23 ou 6h23 à Paris) ; rien le week-end, marchés fermés
-  workflow_dispatch:       # bouton "Run workflow" pour lancer à la main
+  # Lancé par la tâche planifiée de 9h20 (Paris), après l'ouverture des bourses européennes :
+  # avant 9 h, Yahoo perd parfois la séance de la veille pour l'Europe (constaté le 8 décembre 2026).
+  workflow_dispatch:       # aussi le bouton "Run workflow" pour lancer à la main
 
 permissions:
   contents: write
