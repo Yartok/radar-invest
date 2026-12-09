@@ -69,7 +69,8 @@ function outsiders(){
 function render(){
  const cl={"Faible":"f","Modéré":"m","Élevé":"e","Très élevé":"t"};
  const q=($("#q").value||"").trim().toLowerCase();
- const rows=data.filter(r=>(!groupe||(groupe==="__fav"?FAV.has(r.Ticker):r.Groupe===groupe))&&(!q||(r.Actif+" "+r.Ticker+" "+r.Groupe).toLowerCase().includes(q))).map(r=>({r,s:sc(r)})).sort((a,b)=>b.s-a.s);VUE=rows;
+ const fp=$("#fpea").checked;
+ const rows=data.filter(r=>(!fp||peaOk(r.Ticker))&&(!groupe||(groupe==="__fav"?FAV.has(r.Ticker):r.Groupe===groupe))&&(!q||(r.Actif+" "+r.Ticker+" "+r.Groupe).toLowerCase().includes(q))).map(r=>({r,s:sc(r)})).sort((a,b)=>b.s-a.s);VUE=rows;
  const nbp=Math.max(1,Math.ceil(rows.length/PAR_PAGE));page=Math.min(page,nbp-1);const deb=page*PAR_PAGE,vue=rows.slice(deb,deb+PAR_PAGE);
  $("#pgi").textContent=rows.length?`Actifs ${deb+1} à ${deb+vue.length} sur ${rows.length}`:"";
  $("#pg").innerHTML=nbp>1?`<button data-pg="${page-1}"${page?"":" disabled"} aria-label="Page précédente">‹</button>`+Array.from({length:nbp},(_,k)=>`<button data-pg="${k}"${k===page?' class="on" aria-current="page"':""}>${k+1}</button>`).join("")+`<button data-pg="${page+1}"${page<nbp-1?"":" disabled"} aria-label="Page suivante">›</button>`:"";
@@ -342,6 +343,8 @@ function rendreMP(){const pf=MP.pfs[MP.i];
  mpInfo();calcMP()}
 /* places de cotation de l'UE et de l'EEE (règle simple pour signaler une action hors PEA) */
 const EEE=/\.(PA|DE|F|AS|MI|MC|BR|LS|HE|IR|VI|ST|CO|OL|WA|AT|PR)$/;
+/* filtre du classement : action cotée UE/EEE, ou ETF dont le domaine a une version PEA connue */
+const peaOk=t=>ACT[t]?EEE.test(t):!!(DOM_DE[t]&&etfTries(DOM_DE[t],true)[0]?.[4]===1);
 const ENV_TXT={cto:"Compte-titres : la plus-value est taxée à 31,4 % quand tu vends (flat tax 2026 : 12,8 % d’impôt + 18,6 % de prélèvements sociaux). Tu peux choisir le barème de l’impôt à la place. Une moins-value peut réduire l’impôt sur tes autres plus-values pendant 10 ans.",
  pea:"PEA de moins de 5 ans : un retrait ferme en général le plan, et le gain est taxé à 31,4 % (12,8 % d’impôt + 18,6 % de prélèvements sociaux, taux 2026).",
  pea5:"PEA de 5 ans ou plus : pas d’impôt sur le revenu, seulement 18,6 % de prélèvements sociaux sur le gain (taux 2026 ; des gains plus anciens peuvent garder un taux plus bas). Un retrait ne ferme plus le plan."};
@@ -780,6 +783,7 @@ async function demarrerBase(){
 document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{profil=b.dataset.p;page=0;document.querySelectorAll("[data-p]").forEach(x=>x.classList.toggle("on",x===b));$("#hint").textContent=HINT[profil];render();if(det)afficherDetail(det)});
 $("#gr").onchange=e=>{groupe=e.target.value;page=0;render()};
 $("#q").oninput=()=>{page=0;render()};
+$("#fpea").onchange=()=>{page=0;render()};
 $("#mo").value=monnaie;$("#mo").onchange=e=>{monnaie=e.target.value;try{localStorage.setItem("rv-mo",monnaie)}catch(x){}render();if(det)afficherDetail(det)};
 $("#pg").onclick=e=>{const b=e.target.closest("[data-pg]");if(!b||b.disabled)return;page=+b.dataset.pg;render();$("#pgi").scrollIntoView({behavior:"smooth",block:"start"})};
 $("#pf").addEventListener("input",e=>{const i=+e.target.dataset.i,k=e.target.dataset.k;if(!lignes[i])return;

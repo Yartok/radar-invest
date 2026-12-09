@@ -175,6 +175,7 @@ main:not([data-vue="accueil"]) .foot{display:block}
 details.i summary>span{display:flex;flex-direction:column;gap:1px}
 details.i summary>span small{font-weight:400}
 details.i>.box{box-shadow:none;padding:0;margin:.4rem 0}
+.chk{display:block;font-size:.95rem;color:var(--tx);margin:.7rem 0 0}.chk input{width:1.15rem;height:1.15rem;min-height:0;margin:0 6px 0 0;vertical-align:-3px;accent-color:var(--ac);appearance:auto;-webkit-appearance:checkbox}.chk small{display:block;color:var(--mut);margin-top:2px}
 .flt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
 .dhd{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .dhd p{margin:0}
