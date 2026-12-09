@@ -318,12 +318,22 @@ ${catalogue()}`,{images:[f],modelTier:"default"});
   if(!L.length){e.innerHTML="<p class=\"box\"><small>Aucune ligne trouvée sur cette capture. Essaie une capture plus nette de la liste de tes positions.</small></p>";return}
   IMP=L.map(l=>({...l,on:!!l.c&&!!(l.q||l.v)}));afficherImport()}
  catch(err){const c=err&&err.code;if(c==="not_granted"){$("#mpib").hidden=true;e.innerHTML=""}else e.innerHTML=`<p class="box"><small>${c==="rate_limited"?"Trop de demandes pour le moment : réessaie dans quelques minutes.":"La lecture n’a pas marché. Réessaie, ou saisis tes lignes à la main."}</small></p>`}}
+/* rattacher une ligne lue à un actif de l'appli, par son nom (pas besoin de connaître le code) */
+const sansAcc=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function chercherActifs(q){const m=sansAcc(q).split(/[^a-z0-9]+/).filter(w=>w.length>1);if(!m.length)return[];
+ const L=data.map(r=>[r.Ticker,r.Actif]).concat(Object.values(ETF_DOM).flatMap(v=>v.e.map(y=>[y[1],y[0]])));
+ return L.map(([c,n])=>{const h=sansAcc(n+" "+c);return{c,n,s:m.filter(w=>h.includes(w)).length}}).filter(x=>x.s&&trouverCode(x.c)).sort((a,b)=>b.s-a.s||a.n.length-b.n.length).slice(0,8)}
+const nomCode=c=>{const f=trouverCode(c);return f?`${f.x?f.x[0]:f.r.Actif} · ${c}`:""};
+const listeRat=q=>{const R=chercherActifs(q);return R.length?R.map(x=>`<button type="button" data-pick="${esc(x.c)}">${esc(x.n)} <small>${esc(x.c)}</small></button>`).join(""):"<small>Aucun actif trouvé : essaie un autre mot (nom de l’entreprise ou de l’indice).</small>"};
 function afficherImport(){const e=$("#mpimp");if(!IMP){e.innerHTML="";return}const pf=MP.pfs[MP.i];
- e.innerHTML=`<div class="box"><h3>Lignes lues sur ta capture</h3><p><small>Coche celles à garder et corrige le code si besoin (code de l’appli ou ISIN). Une ligne sans quantité est ajoutée en montant (€). Vérifie les chiffres : la lecture peut se tromper.</small></p>
- ${IMP.map((l,i)=>`<div class="imp"><input type="checkbox" data-ii="${i}" data-ik="on"${l.on?" checked":""} aria-label="Garder ${esc(l.nom)}"><b>${esc(l.nom||"(sans nom)")}</b><input class="ic" data-ii="${i}" data-ik="c" value="${esc(l.c)}" placeholder="code" aria-label="Code de ${esc(l.nom)}" list="mpcodes"><input class="iq" data-ii="${i}" data-ik="q" type="number" min="0" step="any" inputmode="decimal" value="${l.q??""}" placeholder="${l.v?esc(num(l.v,0))+" €":"quantité"}" aria-label="Quantité de ${esc(l.nom)}"><small id="ii${i}">${l.c?"":"Code à préciser : cette ligne n’est pas suivie par l’appli."}</small></div>`).join("")}
- <div class="bar"><button id="impnew" class="pri">Créer un nouveau portefeuille</button><button id="impadd">Ajouter à « ${esc(pf.nom||"Sans nom")} »</button><button id="impno">Annuler</button></div></div>`}
+ e.innerHTML=`<div class="box"><h3>Lignes lues sur ta capture</h3><p><small>Coche celles à garder. Chaque ligne doit être rattachée à un actif de l’appli : touche « Rattacher » et choisis-le par son nom. Une ligne sans quantité est ajoutée en montant (€). Vérifie les chiffres : la lecture peut se tromper.</small></p>
+ ${IMP.map((l,i)=>`<div class="imp"><input type="checkbox" data-ii="${i}" data-ik="on"${l.on?" checked":""} aria-label="Garder ${esc(l.nom)}"><b>${esc(l.nom||"(sans nom)")}</b><input class="iq" data-ii="${i}" data-ik="q" type="number" min="0" step="any" inputmode="decimal" value="${l.q??""}" placeholder="${l.v?esc(num(l.v,0))+" €":"quantité"}" aria-label="Quantité de ${esc(l.nom)}">
+ <div class="rt2"><span>${l.c?"→ "+esc(nomCode(l.c)):"Pas encore rattachée : ligne non suivie par l’appli."}</span><button type="button" class="lk" data-rat="${i}" aria-expanded="${IMP.sel===i}">${l.c?"Changer":"Rattacher"}</button></div>
+ ${IMP.sel===i?`<div class="rat"><input data-ii="${i}" data-ik="s" type="search" value="${esc(l.nom)}" placeholder="Nom de l’action ou de l’ETF" aria-label="Chercher l’actif pour ${esc(l.nom)}" autocomplete="off"><div id="ratl">${listeRat(l.nom)}</div></div>`:""}</div>`).join("")}
+ <div class="bar"><button id="impnew" class="pri">Créer un nouveau portefeuille</button><button id="impadd">Ajouter à « ${esc(pf.nom||"Sans nom")} »</button><button id="impno">Annuler</button></div></div>`;
+ if(IMP.sel!=null){const s=e.querySelector('[data-ik="s"]');if(s)s.focus()}}
 function importer(nouveau){const L=IMP.filter(l=>l.on&&trouverCode(l.c)&&(l.q||l.v)).map(l=>JSON.parse(JSON.stringify({c:l.c,q:String(l.q||Math.round(l.v*100)/100),u:l.q?undefined:"e",a:l.a&&l.q?l.a:undefined})));
- if(!L.length){$("#impnew").insertAdjacentHTML("beforebegin","<small>Coche au moins une ligne avec un code reconnu.</small> ");return}
+ if(!L.length){$("#impnew").insertAdjacentHTML("beforebegin","<small>Coche au moins une ligne rattachée à un actif de l’appli.</small> ");return}
  if(nouveau){MP.pfs.push({nom:"Portefeuille "+(MP.pfs.length+1),env:"cto",m:100,n:10,l:L});MP.i=MP.pfs.length-1;OUV.add("mpr")}
  else{const pf=MP.pfs[MP.i];pf.l=pf.l.filter(l=>l.c||l.q).concat(L)}
  IMP=null;mpSauver();afficherImport();rendreMP()}
@@ -394,8 +404,11 @@ $("#mpcap").addEventListener("click",()=>$("#mpfile").click());
 $("#mpfile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f&&SAMPLE)lireCapture(f)});
 $("#mpimp").addEventListener("input",e=>{const t=e.target,l=IMP&&IMP[+t.dataset.ii];if(!l)return;
  if(t.dataset.ik==="on")l.on=t.checked;else if(t.dataset.ik==="q")l.q=lireNb(t.value);
- else{l.c=t.value.trim().toUpperCase();const ok=!!trouverCode(l.c),m=$("#ii"+t.dataset.ii);if(m)m.textContent=ok?"":"Code à préciser : cette ligne n’est pas suivie par l’appli."}});
-$("#mpimp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="impno"){IMP=null;afficherImport()}else if(b.id==="impnew")importer(true);else if(b.id==="impadd")importer(false)});
+ else if(t.dataset.ik==="s")$("#ratl").innerHTML=listeRat(t.value)});
+$("#mpimp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.rat!=null){const i=+b.dataset.rat;IMP.sel=IMP.sel===i?null:i;afficherImport();return}
+ if(b.dataset.pick){const l=IMP[IMP.sel];l.c=b.dataset.pick;if(l.q||l.v)l.on=true;IMP.sel=null;afficherImport();return}
+ if(b.id==="impno"){IMP=null;afficherImport()}else if(b.id==="impnew")importer(true);else if(b.id==="impadd")importer(false)});
 $("#mpe").addEventListener("input",e=>{const t=e.target,pf=MP.pfs[MP.i];
  if(t.id==="mpnom"){pf.nom=t.value;const b=$(`#mpl [data-mp="${MP.i}"]`);if(b)b.textContent=t.value||"Sans nom"}
  else if(t.id==="mpm")pf.m=t.value;else if(t.id==="mpenv")pf.env=t.value;else if(t.id==="mpn")pf.n=t.value;if(/^mp(m|n|env)$/.test(t.id)&&$("#mprs"))$("#mprs").textContent=mprRes(pf);
