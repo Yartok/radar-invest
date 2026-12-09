@@ -4,14 +4,16 @@ on:
   schedule:
     # 08:07 UTC (9h07 Paris en hiver, 10h07 en été), du lundi au vendredi, après l'ouverture des bourses européennes :
     # avant 9 h, Yahoo perd parfois la séance de la veille pour l'Europe (constaté le 8 décembre 2026).
-    - cron: "7 8 * * 1-5"
+    # GitHub retarde ou saute souvent ses lancements programmés (9 décembre 2026 : 1h47 de retard).
+    # Donc 4 créneaux : le premier qui tourne calcule, les suivants voient les données du jour et s'arrêtent en ~15 s.
+    - cron: "7,37 8,9 * * 1-5"
   workflow_dispatch:       # bouton "Run workflow" pour lancer à la main
 
 permissions:
   contents: write
 
 concurrency:
-  group: donnees
+  group: donnees-maj
   cancel-in-progress: false
 
 jobs:
@@ -19,12 +21,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Déjà calculé aujourd'hui ?
+        id: deja
+        run: |
+          d=$(python3 -c "import json;print(json.load(open('data/appli.json'))['genere_le'])" 2>/dev/null || echo "")
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$d" = "$(TZ=Europe/Paris date +%F)" ]; then echo "fait=1" >> "$GITHUB_OUTPUT"; echo "Données du $d déjà là : rien à faire"; fi
+      - if: steps.deja.outputs.fait != '1'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install yfinance pandas numpy openpyxl
-      - run: python scanner_marches_v7.py
+      - if: steps.deja.outputs.fait != '1'
+        run: pip install yfinance pandas numpy openpyxl
+      - if: steps.deja.outputs.fait != '1'
+        run: python scanner_marches_v7.py
       - name: Publier les JSON
+        if: steps.deja.outputs.fait != '1'
         run: |
           mkdir -p data
           mv classement_marches.json appli.json historique.json historique-1.json historique-2.json historique-3.json data/
@@ -32,4 +43,4 @@ jobs:
           git config user.email "radar-bot@users.noreply.github.com"
           git add data/classement_marches.json data/appli.json data/historique*.json
           git commit -m "Données du $(date +%F)" || echo "Rien à changer"
-          git pull --rebase && git push
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done

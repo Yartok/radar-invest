@@ -2,16 +2,17 @@ name: Cours horaires
 
 on:
   schedule:
-    # Publications 10h20 et 16h30 Paris. Cron GitHub = UTC : 2 relevés par créneau pour couvrir l'heure d'hiver et l'heure d'été
-    - cron: "55 7,8 * * 1-5"    # 9h55 Paris (8h55 en hiver)
-    - cron: "5 14,15 * * 1-5"   # 16h05 Paris (15h05 en hiver)
+    # Publications vers 10 h (tâche du matin), 12h10 (rattrapage) et 16h30 Paris. Cron GitHub = UTC.
+    # GitHub retarde ou saute souvent ses lancements : un créneau toutes les 20 min, et un relevé de moins de 40 min fait sauter le créneau.
+    - cron: "*/20 7-9 * * 1-5"
+    - cron: "*/20 14-15 * * 1-5"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: donnees
+  group: donnees-cours
   cancel-in-progress: false
 
 jobs:
@@ -20,15 +21,24 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Relevé récent ?
+        id: deja
+        run: |
+          r=$(python3 -c "import json,datetime as d;m=json.load(open('data/cours.json'))['maj'];print(int((d.datetime.now(d.timezone.utc)-d.datetime.strptime(m,'%Y-%m-%dT%H:%MZ').replace(tzinfo=d.timezone.utc)).total_seconds()<2400))" 2>/dev/null || echo 0)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$r" = "1" ]; then echo "fait=1" >> "$GITHUB_OUTPUT"; echo "Relevé de moins de 40 min : rien à faire"; fi
+      - if: steps.deja.outputs.fait != '1'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install yfinance pandas numpy openpyxl
-      - run: python cours_horaires.py
+      - if: steps.deja.outputs.fait != '1'
+        run: pip install yfinance pandas numpy openpyxl
+      - if: steps.deja.outputs.fait != '1'
+        run: python cours_horaires.py
       - name: Enregistrer
+        if: steps.deja.outputs.fait != '1'
         run: |
           git config user.name "radar-bot"
           git config user.email "radar-bot@users.noreply.github.com"
           git add data/cours.json
           git commit -m "Cours $(date -u +%FT%H:%MZ)" || exit 0
-          git pull --rebase && git push
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
