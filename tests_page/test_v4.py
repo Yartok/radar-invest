@@ -1,0 +1,27 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={"width": 380, "height": 900})
+    errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("http://localhost:8765/index.html#classement"); pg.wait_for_timeout(1500)
+    print("cartes:", pg.locator("#liste details").count(), "|", pg.inner_text("#src")[:60].replace("\n"," "))
+    pg.fill("#q", "airbus"); print("recherche airbus:", pg.locator("#liste details").count(), pg.inner_text("#liste")[:60].replace("\n"," "))
+    pg.fill("#q", "zzzz"); print("vide:", pg.inner_text("#liste")); pg.fill("#q", "")
+    # mode % -> 2 lignes
+    pg.evaluate("location.hash='simulateur'"); pg.wait_for_timeout(200)
+    pg.click("#add"); pg.fill("#w0", "60"); pg.fill("#w1", "40"); pg.fill("#s1", "2000")
+    so1 = pg.inner_text("#so").split("\n")
+    # bascule vers montants
+    pg.click('#md button[data-m="eur"]')
+    print("eur:", pg.input_value("#w0"), pg.input_value("#w1"), "s1", pg.input_value("#s1"), "readonly", pg.eval_on_selector("#s1","e=>e.readOnly"), "|", pg.inner_text("#tot"))
+    so2 = pg.inner_text("#so").split("\n")
+    print("identique après bascule:", so1[1:8] == so2[1:8], "|", so2[0])
+    pg.fill("#w0", "5000"); print("après 5000:", pg.input_value("#s1"), pg.inner_text("#tot"), "|", pg.inner_text("#so").split("\n")[0])
+    pg.reload(); pg.wait_for_timeout(1200)
+    print("reload mode eur:", pg.eval_on_selector('#md button[data-m="eur"]',"e=>e.classList.contains('on')"), pg.input_value("#w0"), pg.inner_text("#s1l"))
+    pg.click('#md button[data-m="pct"]'); print("retour %:", pg.input_value("#w0"), pg.input_value("#w1"), pg.input_value("#s1"))
+    pg.evaluate("location.hash='portefeuille'"); pg.wait_for_timeout(200)
+    pg.click("#gbtn"); print("générateur -> mode:", pg.eval_on_selector('#md button[data-m="pct"]',"e=>e.classList.contains('on')"), pg.locator("#pf .ln").count())
+    pg.evaluate("location.hash='simulateur'"); pg.wait_for_timeout(200)
+    pg.click('#md button[data-m="eur"]'); pg.locator("#pf").scroll_into_view_if_needed()
+    pg.screenshot(path="/home/claude/tests/simu.png")
+    print("largeur:", pg.evaluate("document.documentElement.scrollWidth")); print("erreurs:", errs); b.close()
