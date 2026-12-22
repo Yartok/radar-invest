@@ -23,6 +23,20 @@ const num=(v,d=1)=>v==null||isNaN(v)?"–":Number(v).toLocaleString("fr-FR",{max
 const sg=(v,d=1)=>(v>0?"+":"")+num(v,d);
 const eur=v=>Number(v).toLocaleString("fr-FR",{maximumFractionDigits:0})+" €";
 const gv=(r,k)=>r[k]??50;
+/* rang de la veille : mêmes poids appliqués aux sous-scores de la mise à jour précédente (colonne Veille) */
+let EVO={};
+function evolutions(){
+ const w=W[profil],v=r=>{const x=r.Veille;return Array.isArray(x)?w.rr*(x[0]??50)+w.re*(x[1]??50)+w.se*(100-(x[2]??50))+w.po*(x[3]??50):null};
+ const rg=a=>Object.fromEntries(a.sort((x,y)=>y.s-x.s).map((x,i)=>[x.t,i+1]));
+ const auj=rg(data.map(r=>({t:r.Ticker,s:sc(r)}))),hier=rg(data.filter(r=>v(r)!=null).map(r=>({t:r.Ticker,s:v(r)})));
+ EVO={};for(const t in auj)EVO[t]=hier[t]?hier[t]-auj[t]:null}
+const evoTxt=t=>{const d=EVO[t];return d==null?"":d>0?`<i class="up" aria-label="gagne ${d} place${d>1?"s":""}">▲${d}</i>`:d<0?`<i class="dn" aria-label="perd ${-d} place${d<-1?"s":""}">▼${-d}</i>`:""};
+function afficherEvo(){
+ evolutions();const a=data.filter(r=>EVO[r.Ticker]).sort((x,y)=>EVO[y.Ticker]-EVO[x.Ticker]);
+ if(!a.length){$("#evo").innerHTML="<small>Disponible à partir de la prochaine mise à jour.</small>";return}
+ const li=r=>`<li><span class="nm">${esc(r.Actif)}<small>${esc(r.Groupe)}</small></span><span class="${EVO[r.Ticker]>0?"up":"dn"}">${EVO[r.Ticker]>0?"+":"−"}${Math.abs(EVO[r.Ticker])} place${Math.abs(EVO[r.Ticker])>1?"s":""}</span></li>`;
+ const up=a.filter(r=>EVO[r.Ticker]>0).slice(0,5),dn=a.filter(r=>EVO[r.Ticker]<0).slice(-5).reverse();
+ $("#evo").innerHTML=`<div class="box"><h3>Plus fortes progressions</h3><ul class="ol">${up.map(li).join("")||"<li>Aucune</li>"}</ul></div><div class="box"><h3>Plus forts reculs</h3><ul class="ol">${dn.map(li).join("")||"<li>Aucun</li>"}</ul></div>`}
 const sc=r=>{const w=W[profil];return w.rr*gv(r,K.rr)+w.re*gv(r,K.re)+w.se*(100-gv(r,K.ri))+w.po*gv(r,K.po)};
 /* Dates en heure de Paris (YYYY-MM-DD) */
 const aujourdhui=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris"}).format(new Date());
@@ -76,7 +90,7 @@ function render(){
  $("#pg").innerHTML=nbp>1?`<button data-pg="${page-1}"${page?"":" disabled"} aria-label="Page précédente">‹</button>`+Array.from({length:nbp},(_,k)=>`<button data-pg="${k}"${k===page?' class="on" aria-current="page"':""}>${k+1}</button>`).join("")+`<button data-pg="${page+1}"${page<nbp-1?"":" disabled"} aria-label="Page suivante">›</button>`:"";
  $("#liste").innerHTML=vue.map((x,j)=>{const r=x.r,i=deb+j,[f,sy]=conv(r);
   const n=r[K.ap]!=null?R("Actualités 7 jours (info)",`${esc(r[K.ap])} positifs · ${esc(r[K.an])} négatifs`):"";
-  return `<details class="c"><summary><b>${i+1}</b><span class="nm"><span><i class="fs" data-fs="${esc(r.Ticker)}"${FAV.has(r.Ticker)?"":" hidden"}>★ </i>${esc(r.Actif)}</span><small>${esc(r.Ticker)} · ${esc(r.Groupe)}</small></span><span class="sc">${num(x.s,0)}<i style="width:${Math.max(0,Math.min(100,x.s))}%"></i></span><em class="b ${cl[r[K.niv]]||"m"}">${esc(r[K.niv])}</em></summary><dl>`+
+  return `<details class="c"><summary><b>${i+1}${evoTxt(r.Ticker)}</b><span class="nm"><span><i class="fs" data-fs="${esc(r.Ticker)}"${FAV.has(r.Ticker)?"":" hidden"}>★ </i>${esc(r.Actif)}</span><small>${esc(r.Ticker)} · ${esc(r.Groupe)}</small></span><span class="sc">${num(x.s,0)}<i style="width:${Math.max(0,Math.min(100,x.s))}%"></i></span><em class="b ${cl[r[K.niv]]||"m"}">${esc(r[K.niv])}</em></summary><dl>`+
   (r[K.dc]!=null?R("Dernier cours",`${esc(prix(+r[K.dc]*f))} ${esc(sy)}`):"")+R("Estimation prudente",`${num(r[K.est])} %/an (${num(r[K.bas])} à ${num(r[K.haut])})`)+
   R("10 000 € dans 10 ans",`${eur(r[K.c1])} · ${eur(r[K.c2])} · ${eur(r[K.c3])}`)+
   R("Rendement moyen depuis le début",`${num(r[K.cg])} %/an`)+R("Performance 12 mois",`${num(r[K.p12])} %`)+R("Performance 1 semaine",`${num(r[K.p1s])} %`)+
@@ -477,7 +491,7 @@ function init(){
  const g=groupe;
  $("#gr").innerHTML='<option value="">Toutes catégories</option><option value="__fav">★ Mes favoris</option>'+cats().map(x=>`<option>${esc(x)}</option>`).join("");
  $("#gr").value=[...$("#gr").options].some(o=>o.value===g)?g:"";groupe=$("#gr").value;
- majSrc();outsiders();carte();remplirGo();render();initPf();route()}
+ majSrc();outsiders();afficherEvo();carte();remplirGo();render();initPf();route()}
 /* Point du jour (radar/jour) : 0 à 3 lignes très courtes, seulement les grosses actualités */
 function afficherJour(d){const e=$("#jour");if(!e)return;const ok=d&&typeof d.date==="string"&&Array.isArray(d.lignes)&&d.date.slice(0,10)>=hier();$("#jourw").hidden=!ok;
  if(!ok){e.innerHTML="";return}
@@ -791,9 +805,9 @@ async function demarrerBase(){
   DB.doc("radar/avis").onSnapshot(s=>afficherAvis(s.exists?s.data():null),()=>{});
   DB.doc("radar/verif").onSnapshot(s=>{const d=s.exists?s.data():null;verif={};verifDate="";
    if(d&&Array.isArray(d.items)){verifDate=String(d.date||"").slice(0,10);d.items.forEach(i=>{if(i&&typeof i.ticker==="string"&&LV[i.statut])verif[i.ticker]=i})}
-   majSrc();outsiders();render()},()=>{});
+   majSrc();outsiders();afficherEvo();render()},()=>{});
  }catch(e){DB=null;canW=false;majPanneau()}}
-document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{profil=b.dataset.p;page=0;document.querySelectorAll("[data-p]").forEach(x=>x.classList.toggle("on",x===b));$("#hint").textContent=HINT[profil];render();if(det)afficherDetail(det)});
+document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{profil=b.dataset.p;page=0;document.querySelectorAll("[data-p]").forEach(x=>x.classList.toggle("on",x===b));$("#hint").textContent=HINT[profil];afficherEvo();render();if(det)afficherDetail(det)});
 $("#gr").onchange=e=>{groupe=e.target.value;page=0;render()};
 $("#q").oninput=()=>{page=0;render()};
 $("#fpea").onchange=()=>{page=0;render()};

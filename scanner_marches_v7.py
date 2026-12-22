@@ -1073,6 +1073,24 @@ COLONNES_APPLI = [
 ]
 
 
+SCORES_VEILLE = ["Score rendement/risque", "Score rentabilité", "Score risque", "Score popularité"]
+
+
+def scores_veille(ancien="data/appli.json"):
+    """Sous-scores de la mise à jour précédente (fichier encore en place avant d'être remplacé),
+    pour que l'appli montre qui monte ou descend dans le classement. Relancé le même jour : garde la vraie veille."""
+    try:
+        j = json.load(open(ancien, encoding="utf-8"))
+        c = j["cols"]
+        if j.get("genere_le") == datetime.date.today().isoformat():
+            k = c.index("Veille")
+            return {r[0]: r[k] for r in j["rows"] if r[k]}
+        k = [c.index(x) for x in SCORES_VEILLE]
+        return {r[0]: [r[i] for i in k] for r in j["rows"]}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
 def exporter_appli(df, chemin, vol=()):
     """Fichier compact copié chaque jour dans la base partagée de l'appli."""
     d = df.reset_index()[COLONNES_APPLI].round(1)
@@ -1080,6 +1098,8 @@ def exporter_appli(df, chemin, vol=()):
     d["Dernier cours"] = df["Dernier cours"].round(2).values
     d["Taux USD"] = [float(f"{x:.6g}") if pd.notna(x) else None for x in df["Taux USD"]]
     d["Données depuis"] = d["Données depuis"].astype(str)
+    v = scores_veille()
+    d["Veille"] = [v.get(x) for x in d["Ticker"]]
     t = json.loads(d.to_json(orient="split", index=False))
     lignes = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in t["data"])
     with open(chemin, "w", encoding="utf-8") as f:

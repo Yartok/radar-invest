@@ -83,6 +83,7 @@ details.i[open] summary{margin-bottom:.4rem}
 .fs{font-style:normal;color:var(--wa)}
 .pj{margin:.35rem 0 0;padding-left:1.1rem}.pj li{margin:.2rem 0}
 .ol.sv li>.nm{flex:1 1 auto}.sv .nm span,.sv .nm small{font-weight:400;white-space:normal;overflow-wrap:anywhere}
+.c summary b i{display:block;font-style:normal;font-size:.68rem;line-height:1}
 .up{color:var(--ok);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.dn{color:var(--ko);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ln{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 44px;gap:6px;margin:6px 0;align-items:end}
 .ln button{padding:0;border-radius:99px}
