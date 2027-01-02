@@ -406,7 +406,6 @@ GROUPES = {
         "BVI.PA": "Bureau Veritas (contrôle et certification)",
         "RNO.PA": "Renault (automobile)",
         "ENX.PA": "Euronext (Bourses européennes)",
-        "EDEN.PA": "Edenred (titres-restaurant)",
         "FGR.PA": "Eiffage (BTP et autoroutes)",
         "ADP.PA": "Aéroports de Paris (aéroports)",
         "CA.PA": "Carrefour (supermarchés)",

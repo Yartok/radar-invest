@@ -16,7 +16,7 @@ sc.lire_actualites = lambda t: {"total": 2, "positifs": 1, "negatifs": 1, "neutr
 sc.lire_taille = lambda t: (1e9, "USD")
 
 df = sc.calculer_scores(sc.calculer_indicateurs(prix, vol))
-assert len(df) == len(tick) == 583, len(df)
+assert len(df) == len(tick) == 582, len(df)
 assert df["Groupe"].nunique() == 8, sorted(df["Groupe"].unique())  # 8 catégories affichées
 assert df.loc["GLD", "Groupe"] == df.loc["SLV", "Groupe"] and df.loc["TLT", "Groupe"] == "Obligations"
 assert sc.AJUSTEMENT_RISQUE[sc.NATURE["NVDA"]] == 10 and sc.AJUSTEMENT_RISQUE[sc.NATURE["SMH"]] == 5  # risque inchangé
@@ -27,12 +27,12 @@ sc.exporter_appli(df, os.path.join(d, "appli.json"))
 sc.exporter_json(df, os.path.join(d, "full.json"))
 sc.sauvegarder_excel(df, os.path.join(d, "x.xlsx"))
 j = json.load(open(os.path.join(d, "appli.json")))
-assert j["cols"] == sc.COLONNES_APPLI + ["Veille"] and len(j["rows"]) == 583
+assert j["cols"] == sc.COLONNES_APPLI + ["Veille"] and len(j["rows"]) == 582
 # veille : lue dans l'ancien fichier, ou recopiée s'il est déjà du jour
 j["genere_le"] = "2000-01-01"
 json.dump(j, open(os.path.join(d, "hier.json"), "w"))
 v = sc.scores_veille(os.path.join(d, "hier.json"))
-assert len(v) == 583 and len(v["SPY"]) == 4
+assert len(v) == 582 and len(v["SPY"]) == 4
 assert sc.scores_veille(os.path.join(d, "absent.json")) == {}
 vraie, sc.scores_veille = sc.scores_veille, lambda: v
 sc.exporter_appli(df, os.path.join(d, "auj.json"))
@@ -45,16 +45,16 @@ assert all(len(r) == len(j["cols"]) for r in j["rows"])
 sc.exporter_historique(prix, os.path.join(d, "historique.json"))
 h = json.load(open(os.path.join(d, "historique.json")))
 a0 = h["actifs"][0]
-assert len(h["actifs"]) == 583 and sum(a0["j"]["v"]) == 0 and len(a0["j"]["ecarts"]) == len(a0["j"]["v"]) - 1
+assert len(h["actifs"]) == 582 and sum(a0["j"]["v"]) == 0 and len(a0["j"]["ecarts"]) == len(a0["j"]["v"]) - 1
 # le décodage redonne les cours : dernier * exp(v/1000)
 x = prix[a0["t"]].dropna()
 assert abs(a0["dernier"] * np.exp(a0["s"]["v"][0] / 100) / x.resample("W-FRI").last().dropna().iloc[-52] - 1) < 0.006
 assert sum(a0["m"]["v"]) == 0
 parts = [json.load(open(os.path.join(d, f"historique-{k}.json")))["actifs"] for k in (1, 2, 3)]
-assert sum(len(x) for x in parts) == 583 and {a["t"] for x in parts for a in x} == {a["t"] for a in h["actifs"]}  # différences successives : la somme revient au dernier cours
+assert sum(len(x) for x in parts) == 582 and {a["t"] for x in parts for a in x} == {a["t"] for a in h["actifs"]}  # différences successives : la somme revient au dernier cours
 assert j["cols"][-4:-1] == ["Dernier cours", "Devise", "Taux USD"] and isinstance(j["rows"][0][-5], str)
 assert j["rows"][0][-2] == 1.0  # devise USD : taux 1
-assert open(os.path.join(d, "appli.json")).read().count("\n") >= 583  # une ligne par actif
+assert open(os.path.join(d, "appli.json")).read().count("\n") >= 582  # une ligne par actif
 assert sc.taux_usd(["USD"]) == {"USD": 1.0}
 print("historique", os.path.getsize(os.path.join(d, "historique.json")), "octets")
 # indices de volatilité : résumé correct, indice absent ou trop court ignoré
